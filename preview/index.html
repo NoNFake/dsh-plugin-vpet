@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>dsh-plugin-vpet — VTuber Sprite Preview</title>
+<style>
+  :root {
+    --bg: #0f1320;
+    --card: #181e30;
+    --ink: #eef2ff;
+    --muted: #9aa6c8;
+    --border: rgba(255,255,255,.09);
+    --accent: #68a5ff;
+    --stage: #151a2a;
+    --bubble-bg: #f4f7ff;
+    --bubble-ink: #273252;
+  }
+  body.theme-light {
+    --bg: #eef2fa;
+    --card: #ffffff;
+    --ink: #161d2f;
+    --muted: #5a6787;
+    --border: rgba(22,29,47,.1);
+    --accent: #2e6de0;
+    --stage: #f4f7fc;
+    --bubble-bg: #ffffff;
+    --bubble-ink: #273252;
+  }
+  body.theme-checker {
+    --stage: transparent;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 24px 24px 160px;
+    transition: background .2s, color .2s;
+  }
+  header {
+    max-width: 1120px;
+    margin: 0 auto 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+  .subtitle { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  button, .pill {
+    font: inherit;
+    font-size: 12px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--ink);
+    cursor: pointer;
+    transition: border-color .15s, background .15s, transform .1s;
+  }
+  button:hover { border-color: var(--accent); }
+  button.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .scale-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 5px 12px;
+    border-radius: 999px;
+  }
+  .scale-wrap input { width: 90px; accent-color: var(--accent); }
+  .grid {
+    max-width: 1120px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 14px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform .15s, border-color .15s, box-shadow .15s;
+    display: flex;
+    flex-direction: column;
+  }
+  .card:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .card.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+  .stage {
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    background: var(--stage);
+    position: relative;
+    overflow: hidden;
+  }
+  body.theme-checker .stage {
+    background-image:
+      linear-gradient(45deg, rgba(128,128,128,.2) 25%, transparent 25%),
+      linear-gradient(-45deg, rgba(128,128,128,.2) 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, rgba(128,128,128,.2) 75%),
+      linear-gradient(-45deg, transparent 75%, rgba(128,128,128,.2) 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  }
+  .stage img {
+    width: 84%;
+    height: 84%;
+    object-fit: contain;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  .card.motion img.anim-bounce { animation: soft-bob 2.8s ease-in-out infinite; }
+  .card.missing .stage {
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+    padding: 18px;
+  }
+  .meta {
+    padding: 10px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .meta-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .name { font-size: 13px; font-weight: 650; }
+  .tag {
+    font-size: 10px;
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    color: var(--muted);
+    padding: 2px 6px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+  }
+  .desc { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+
+  /* Floating DSH-like draggable companion preview */
+  .pet {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    width: 176px;
+    height: 176px;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+    z-index: 20;
+    display: grid;
+    place-items: end center;
+    filter: drop-shadow(0 8px 18px rgba(0,0,0,.35));
+  }
+  .pet:active { cursor: grabbing; }
+  .pet img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+  }
+  .bubble {
+    position: absolute;
+    bottom: calc(100% + 2px);
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    background: var(--bubble-bg);
+    color: var(--bubble-ink);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 12px;
+    border-radius: 14px;
+    box-shadow: 0 6px 18px rgba(0,0,0,.22);
+    pointer-events: none;
+  }
+  .bubble::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -5px;
+    width: 10px;
+    height: 10px;
+    background: var(--bubble-bg);
+    transform: translateX(-50%) rotate(45deg);
+  }
+  body.pet-bounce .pet img { animation: soft-bob 3s ease-in-out infinite; }
+  @keyframes soft-bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+</style>
+</head>
+<body class="pet-bounce">
+  <header>
+    <div>
+      <h1>Whale-Maid VTuber Sprites — Превью анимаций</h1>
+      <p class="subtitle">10 готовых прозрачных WebP-лупов (по 4 кадра, 320×320, ~105 KiB каждый). Нажми на карточку, чтобы переключить питомца в углу (его можно перетаскивать).</p>
+    </div>
+    <div class="controls">
+      <button id="bgDark" class="active" type="button">Тёмный</button>
+      <button id="bgLight" type="button">Светлый</button>
+      <button id="bgChecker" type="button">Шахматка</button>
+      <button id="autoBtn" type="button">Авто-цикл</button>
+      <button id="bobBtn" class="active" type="button">Лёгкий bounce</button>
+      <label class="scale-wrap">Размер
+        <input id="scale" type="range" min="65" max="160" step="5" value="100" />
+        <span id="scaleOut">100%</span>
+      </label>
+    </div>
+  </header>
+
+  <main class="grid" id="grid"></main>
+
+  <div class="pet" id="pet" title="Перетащи меня">
+    <div class="bubble" id="bubble">Готова к работе!</div>
+    <img id="petImg" src="../assets/sprites/idle.webp" alt="Whale-maid pet" />
+  </div>
+
+<script>
+const STATES = [
+  { id: 'idle',      title: 'Покой (дыхание)',     hook: 'resting',      bubble: 'Жду задачу~',         desc: 'Моргание, лёгкий вдох, движение хвоста и ахоге.' },
+  { id: 'typing',    title: 'Печатает на клаве',   hook: 'working',      bubble: 'Пишу код… клац-клац', desc: 'Компактная клавиатура, быстрые нажатия, щёчки в фокусе.' },
+  { id: 'thinking',  title: 'Думает',              hook: 'working/alt',  bubble: 'Хмм, дай подумать…',  desc: 'Рука у подбородка, точки мыслей → знак ? → лампочка.' },
+  { id: 'freezing',  title: 'Зависла / buffering', hook: 'lag/stall',    bubble: 'brain.exe не отвечает…', desc: 'Спиннер загрузки, глаза-точки → спирали → пустой взгляд.' },
+  { id: 'coffee',    title: 'Пьёт кофе',           hook: 'resting/alt',  bubble: 'Перерыв на кофе ☕',   desc: 'Кружка с китом, пар, закрытые глаза от удовольствия.' },
+  { id: 'waiting',   title: 'Ждёт тебя',           hook: 'waiting',      bubble: 'Нужно твоё решение!', desc: 'Сложенные лапки и плавающий вопрос ?.' },
+  { id: 'celebrate', title: 'Празднует победу',    hook: 'celebrate',    bubble: 'Ура! Всё готово ✨',   desc: 'Прыжок, глаза-звёздочки, ленты и конфетти.' },
+  { id: 'error',     title: 'Ошибка / паника',     hook: 'error',        bubble: 'Ой-ой, что-то упало!', desc: 'Испуг с !, дрожь, слёзки и головокружение.' },
+  { id: 'sleeping',  title: 'Спит',                hook: 'sleeping',     bubble: 'Zzz…',                desc: 'Сидячий сон с пузырём и плавающими Z.' },
+  { id: 'waving',    title: 'Приветствует',        hook: 'click/touch',  bubble: 'Привет! ♥',           desc: 'Машет рукой, подмигивает, сердечко и искорки.' },
+];
+
+const grid = document.getElementById('grid');
+const pet = document.getElementById('pet');
+const petImg = document.getElementById('petImg');
+const bubble = document.getElementById('bubble');
+let activeId = 'idle';
+let autoTimer = null;
+
+function selectState(id) {
+  const s = STATES.find(item => item.id === id);
+  if (!s) return;
+  activeId = s.id;
+  petImg.src = `../assets/sprites/${s.id}.webp`;
+  bubble.textContent = s.bubble;
+  for (const el of grid.querySelectorAll('.card[data-id]')) {
+    el.classList.toggle('active', el.dataset.id === s.id);
+  }
+}
+
+for (const s of STATES) {
+  const card = document.createElement('article');
+  card.className = 'card' + (s.id === activeId ? ' active' : '');
+  card.dataset.id = s.id;
+  card.innerHTML = `
+    <div class="stage"><img src="../assets/sprites/${s.id}.webp" alt="${s.title}" /></div>
+    <div class="meta">
+      <div class="meta-top"><span class="name">${s.title}</span><span class="tag">${s.hook}</span></div>
+      <div class="desc">${s.desc}</div>
+    </div>`;
+  card.addEventListener('click', () => { stopAuto(); selectState(s.id); });
+  grid.append(card);
+}
+
+// Theme buttons
+const themes = [['bgDark', ''], ['bgLight', 'theme-light'], ['bgChecker', 'theme-checker']];
+for (const [id, cls] of themes) {
+  document.getElementById(id).addEventListener('click', () => {
+    document.body.classList.remove('theme-light', 'theme-checker');
+    if (cls) document.body.classList.add(cls);
+    for (const [tid] of themes) document.getElementById(tid).classList.toggle('active', tid === id);
+  });
+}
+
+// Auto-cycle simulation
+const autoBtn = document.getElementById('autoBtn');
+function stopAuto() {
+  if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+  autoBtn.classList.remove('active');
+}
+autoBtn.addEventListener('click', () => {
+  if (autoTimer) { stopAuto(); return; }
+  autoBtn.classList.add('active');
+  const order = ['idle', 'typing', 'thinking', 'freezing', 'waiting', 'typing', 'celebrate', 'error', 'coffee', 'sleeping', 'waving'];
+  let idx = 0;
+  selectState(order[idx++ % order.length]);
+  autoTimer = setInterval(() => selectState(order[idx++ % order.length]), 2800);
+});
+
+// Optional soft CSS bob
+const bobBtn = document.getElementById('bobBtn');
+bobBtn.addEventListener('click', () => {
+  const on = document.body.classList.toggle('pet-bounce');
+  bobBtn.classList.toggle('active', on);
+});
+
+// Scale control
+const scaleInput = document.getElementById('scale');
+const scaleOut = document.getElementById('scaleOut');
+scaleInput.addEventListener('input', () => {
+  const val = Number(scaleInput.value);
+  scaleOut.textContent = `${val}%`;
+  const px = Math.round(176 * val / 100);
+  pet.style.width = `${px}px`;
+  pet.style.height = `${px}px`;
+});
+
+// Drag floating pet
+let drag = null;
+pet.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  const r = pet.getBoundingClientRect();
+  drag = { x: e.clientX, y: e.clientY, left: r.left, top: r.top };
+  pet.setPointerCapture(e.pointerId);
+});
+pet.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const nx = Math.max(8, Math.min(window.innerWidth - pet.offsetWidth - 8, drag.left + e.clientX - drag.x));
+  const ny = Math.max(56, Math.min(window.innerHeight - pet.offsetHeight - 8, drag.top + e.clientY - drag.y));
+  pet.style.left = `${nx}px`;
+  pet.style.top = `${ny}px`;
+  pet.style.right = 'auto';
+  pet.style.bottom = 'auto';
+});
+pet.addEventListener('pointerup', e => {
+  if (drag && pet.hasPointerCapture(e.pointerId)) pet.releasePointerCapture(e.pointerId);
+  drag = null;
+});
+</script>
+</body>
+</html>
