@@ -41,13 +41,28 @@ Features in the offline preview:
 
 ## Installation in DSH
 
-> **Status:** This repository currently contains the animated sprite pack, slicer tool, and offline preview. The DSH plugin runtime (`package.json`, `cordis.patch.yml`, `lib/index.js`, `lib/client.js`, `lib/remote.js`, `lib/typert.host.js`) is **not wired up yet**, so DSH cannot install it until that step is completed.
-
-Once the plugin bundle is added, it will install the same way as `dsh-plugin-whale-pet` in DSH's plugin installer:
+Enter this spec in DSH's plugin installation interface:
 
 ```text
 github:NoNFake/dsh-plugin-vpet
 ```
+
+Or build a local tarball and install it by absolute path:
+
+```sh
+node tools/build.mjs
+npm pack --ignore-scripts --pack-destination artifacts
+```
+
+Prebuilt `lib/` files are committed so Git installation works without build hooks or runtime downloads.
+
+## Development
+
+```sh
+node tools/build.mjs
+```
+
+Rebuilds `lib/index.js` and `lib/client.js` (embedding all 10 animated WebP sprites as base64 data URIs).
 
 ## Regenerating Sprites
 
