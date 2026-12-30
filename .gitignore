@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Build / package artifacts
+artifacts/
+*.tgz
+
+# Python cache
+__pycache__/
+*.py[cod]
+.venv/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Local env / logs
+.env
+.env.*
+*.log
