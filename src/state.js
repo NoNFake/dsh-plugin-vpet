@@ -1,10 +1,10 @@
 import { normalizeSkin } from './skins.js';
 
-/** Pure VTuber pet state machine driving 15 skeletal states + autonomous life. */
+/** Pure VTuber pet state machine driving 16 skeletal states + autonomous life. */
 export const STATES = Object.freeze([
   'idle', 'walking', 'typing', 'thinking', 'freezing',
   'coffee', 'reading', 'music', 'stretching', 'playing',
-  'waiting', 'celebrate', 'error', 'sleeping', 'waving',
+  'waiting', 'celebrate', 'error', 'sleeping', 'waving', 'petting',
 ]);
 export const AUTONOMOUS_STATES = Object.freeze([
   'walking', 'coffee', 'reading', 'music', 'stretching', 'playing',
@@ -89,6 +89,7 @@ export class PetStateMachine {
     this.runId = undefined;
     this.snapshot = { available: false, running: false, pending: false };
     this.interactionUntil = 0;
+    this.pettingUntil = 0;
     this.activity = undefined;
     this.lastActivity = undefined;
   }
@@ -159,9 +160,13 @@ export class PetStateMachine {
     if (next.running || next.pending) {
       this.idleSince = now;
       this.activity = undefined;
+      this.pettingUntil = 0;
     } else this.workingSince = 0;
 
-    if (next.available !== true || next.notice?.id !== undefined) this.activity = undefined;
+    if (next.available !== true || next.notice?.id !== undefined) {
+      this.activity = undefined;
+      this.pettingUntil = 0;
+    }
 
     this.snapshot = next;
     return this.view(now);
@@ -170,7 +175,16 @@ export class PetStateMachine {
   touch(now = Date.now()) {
     this.idleSince = now;
     this.activity = undefined;
+    this.pettingUntil = 0;
     this.interactionUntil = now + 2200;
+    return this.view(now);
+  }
+
+  pet(now = Date.now()) {
+    this.idleSince = now;
+    this.activity = undefined;
+    this.interactionUntil = 0;
+    this.pettingUntil = now + 2600;
     return this.view(now);
   }
 
@@ -184,6 +198,7 @@ export class PetStateMachine {
   triggerActivity(now = Date.now(), preferredState) {
     this.idleSince = now;
     this.interactionUntil = 0;
+    this.pettingUntil = 0;
     const prevIdx = AUTONOMOUS_STATES.indexOf(this.lastActivity);
     const chosen = AUTONOMOUS_STATES.includes(preferredState)
       ? preferredState
@@ -240,6 +255,9 @@ export class PetStateMachine {
     } else if (now < this.celebrateUntil) {
       state = 'celebrate';
       messageKey = CELEBRATION_KEYS[this.celebrationIndex] || 'state.celebrate';
+    } else if (now < this.pettingUntil) {
+      state = 'petting';
+      messageKey = 'state.petting';
     } else if (greeting) {
       state = 'waving';
       messageKey = 'pet.greeting';

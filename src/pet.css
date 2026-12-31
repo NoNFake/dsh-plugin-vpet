@@ -23,7 +23,8 @@
 .vpet-svg[data-prop=celebrate] [data-prop-group=celebrate],
 .vpet-svg[data-prop=error] [data-prop-group=error],
 .vpet-svg[data-prop=sleeping] [data-prop-group=sleeping],
-.vpet-svg[data-prop=waving] [data-prop-group=waving]{display:inline}
+.vpet-svg[data-prop=waving] [data-prop-group=waving],
+.vpet-svg[data-prop=petting] [data-prop-group=petting]{display:inline}
 .vp-spin{animation:vp-spin 1.1s linear infinite}
 .vp-pulse{animation:vp-pulse 1.3s ease-in-out infinite}
 .vp-float{animation:vp-float 2.2s ease-in-out infinite}

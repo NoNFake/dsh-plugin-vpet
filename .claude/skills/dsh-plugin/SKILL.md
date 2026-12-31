@@ -14,12 +14,12 @@ In-window DeepSeek Harness plugin mirroring the proven `dsh-plugin-whale-pet` Co
 - **Read-only Host bridge:** `src/host-bridge.js` forwards only `turn/start` and `turn/end` boundary metadata (`reason`), never chat transcripts or tool payloads.
 - **Embedded cutout WebP rig parts:** `tools/build.mjs` validates RIFF/WEBP headers for all 33 parts listed in `RIG_ASSET_KEYS` (`assets/rig/**/*.webp`, ~214 KiB raw) and embeds them as `RIG_ASSETS` inside `lib/client.js` (~409 KiB total). Removed flat 4-frame `assets/sprites/*.webp` (~1.1 MB), `tools/slice-sprites.py`, `assets/rig/shared/`, and `assets/rig/expr/`. Keep `assets/icon.png` (referenced by `package.json`).
 - **Dual-mode bundle export:** `lib/client.js` returns preview exports (`VPetWidget`, `PetRig`, `RIG_ASSETS`, `RIG_ASSET_KEYS`, `SKINS`, `SKIN_IDS`, `STATES`, `AUTONOMOUS_STATES`, `PetStateMachine`, `MESSAGES`, `translate`, `CSS`) when `require` is falsy so `preview/index.html` loads the real bundle offline via a 1-line `window.__ModuleLoader__` shim.
-- **State machine (15 states):**
+- **State machine (16 states):**
   - `available !== true` → `freezing`
   - `pending` → `waiting`
   - live `notice` (`completed`/`error`) → `celebrate` / `error`
   - `running` → `typing` (cycles to `thinking` after 8s, brief `freezing` stall after 55s)
-  - click greeting → `waving`; double-click → `triggerActivity()`
+  - head click (`y <= 56%`) → `petting` (`pat pat` hand + hearts); body click → `waving`; double-click → `triggerActivity()`
   - `idle` + `autonomy: true` → schedules non-repeating `AUTONOMOUS_STATES` (`walking`, `coffee`, `reading`, `music`, `stretching`, `playing`) with `idle` breathers; `finishWalk()` exits `walking` on arrival; `sleeping` after `sleepAfterMs`.
 - **Autonomous walk persistence:** Never write `localStorage` during autonomous walking; only user drag, arrow keys, or reset persist `x, y`.
 - **Clothing skins & scale:** `skin` preference (`maid` | `gothic`) defaults to `'maid'` for backward compatibility with legacy v1 stored prefs; `scale` clamps to `[0.5, 2.0]` (`50%–200%`) and syncs between the widget settings panel and `preview/index.html`.

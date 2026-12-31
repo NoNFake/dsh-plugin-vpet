@@ -199,6 +199,7 @@ const HOOK_LABELS = {
   error: 'error',
   sleeping: 'sleeping',
   waving: 'click/touch',
+  petting: 'headpat',
 };
 
 const skinControls = document.getElementById('skinControls');
@@ -261,6 +262,9 @@ for (const id of STATES) {
     } else if (id === 'waving') {
       widget.machine.update({ available: true, running: false, pending: false }, Date.now());
       widget.machine.touch(Date.now());
+    } else if (id === 'petting') {
+      widget.machine.update({ available: true, running: false, pending: false }, Date.now());
+      widget.machine.pet(Date.now());
     } else {
       widget.machine.update({ available: true, running: false, pending: false }, Date.now());
       widget.machine.activity = { state: 'idle', until: Date.now() + 8000 };

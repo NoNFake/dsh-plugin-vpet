@@ -92,13 +92,23 @@ export class VPetWidget {
     this.listen(this.button, 'lostpointercapture', () => { this.drag = null; delete this.pet.dataset.dragging; });
     this.listen(this.button, 'click', e => {
       if (this.suppressClick) { this.suppressClick = false; return; }
-      if (e.detail === 0) this.openPanel();
-      else { this.walkTarget = null; this.rig.impulse(0.12); this.machine.touch(this.now()); this.paint(); }
+      if (e.detail === 0) { this.openPanel(); return; }
+      this.walkTarget = null;
+      const rect = this.button.getBoundingClientRect();
+      const isHead = (e.clientY - rect.top) / Math.max(1, rect.height) <= 0.56;
+      if (isHead) {
+        this.rig.impulse(0.025);
+        this.machine.pet(this.now());
+      } else {
+        this.rig.impulse(0.04);
+        this.machine.touch(this.now());
+      }
+      this.paint();
     });
     this.listen(this.button, 'dblclick', e => {
       e.preventDefault();
       this.walkTarget = null;
-      this.rig.impulse(0.15);
+      this.rig.impulse(0.05);
       this.machine.triggerActivity(this.now());
       this.paint();
     });
@@ -385,7 +395,7 @@ export class VPetWidget {
       this.pet.dataset.state = view.state;
       if (view.state !== 'walking') this.walkTarget = null;
     }
-    this.pet.dataset.notice = String(Boolean(view.noticeKey || ['waiting', 'celebrate', 'error', 'freezing', 'waving'].includes(view.state) || view.greeting));
+    this.pet.dataset.notice = String(Boolean(view.noticeKey || ['waiting', 'celebrate', 'error', 'freezing', 'waving', 'petting'].includes(view.state) || view.greeting));
     const count = view.workingCount > 0 ? view.workingCount : 0;
     this.badge.hidden = count === 0;
     this.badge.textContent = count > 99 ? '99+' : String(count);

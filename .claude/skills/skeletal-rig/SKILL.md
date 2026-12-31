@@ -25,7 +25,8 @@ Live2D-style 2D cutout skeletal puppet (`viewBox="0 0 220 240"`) using 35 aligne
   - `armL`: positive `+` raises arm outward/up-left; negative `-` moves inward across chest.
   - `armR`: negative `-` raises arm outward/up-right; positive `+` moves inward across chest.
 - Never run `querySelector` inside `requestAnimationFrame` — cache DOM refs once in `constructor`.
-- `evaluatePose(state, t, ctx)` must remain pure and return finite numbers for every bone property (`x`, `y`, `r`, `sx`, `sy`) and `shadowScale` across all 15 states plus `dragging: true`.
+- `evaluatePose(state, t, ctx)` must remain pure and return finite numbers for every bone property (`x`, `y`, `r`, `sx`, `sy`) and `shadowScale` across all 16 states (including `petting` with the `patHand` bone) plus `dragging: true`.
+- Keep click squash gentle (`impulse(0.04)`, clamped to `±0.045` with damped spring `180, 14`) so clicks produce a soft elastic bounce rather than flattening the sprite.
 - Keep `walking` stride alternating between `legL` and `legR` with opposite `armL`/`armR` swing, and lift only the swinging foot (`legL.y` / `legR.y`) so the planted foot stays grounded.
 - **Arm canvas & cuff split:** `split_arm_at_elbow()` normalizes both skins' arms to 86px height on a spacious `100×124` canvas (shoulder top locked at `y=14`, 24px bottom clearance so fingers never clip), erases both peach skin AND its dark outline from `upper_arm_*`, and leaves only skin + outline + rounded 4px cuff cap on `forearm_*` with `±16°` relaxed inward bend.
 - **Per-skin slender shoulder placement (`ARM_LAYOUT`):** Mount arms at petite `34×42` size directly on each bodice's measured shoulder width (`maid`: `x=65/121, y=122`, elbows `[82,142]`/`[137,142]`; `gothic`: `x=71/115, y=122`, elbows `[88,136]`/`[132,136]`) with a rounded 9px skin cap tucked up inside the cuff, and update `this.pivots` in `setSkin()` so neither shoulders nor elbows ever detach during `waving`/`celebrate`/`stretching`.

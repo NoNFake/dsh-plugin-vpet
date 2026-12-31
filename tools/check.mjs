@@ -75,6 +75,9 @@ passive.update({ available: true, running: false, pending: false }, 0);
 for (let ms = 0; ms < 100000; ms += 10000) {
   assert.equal(passive.view(ms).state, 'idle');
 }
+passive.pet(1000);
+assert.equal(passive.view(1200).state, 'petting');
+assert.equal(passive.view(4000).state, 'idle');
 
 // 4. Pose solver: finite transforms for every state + dragging + walking stride
 for (const st of STATES) {
@@ -104,7 +107,10 @@ vm.runInNewContext(code, sandbox, { filename: 'lib/client.js' });
 assert.equal(captured?.id, 'dsh-plugin-vpet');
 
 const previewExports = captured.factory(null);
-assert.equal(previewExports.STATES.length, 15);
+assert.equal(previewExports.STATES.length, 16);
+const patPose = evaluatePose('petting', 0.2);
+assert.equal(patPose.eyes, 'happy');
+assert.ok(Number.isFinite(patPose.bones.patHand.y));
 assert.deepEqual([...previewExports.SKIN_IDS], ['maid', 'gothic']);
 assert.equal(typeof previewExports.PetRig, 'function');
 assert.equal(typeof previewExports.VPetWidget, 'function');
