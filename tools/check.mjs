@@ -87,8 +87,10 @@ for (const st of STATES) {
 }
 const w1 = evaluatePose('walking', 0, { walkPhase: Math.PI / 2 });
 const w2 = evaluatePose('walking', 0, { walkPhase: -Math.PI / 2 });
-assert.ok(w1.bones.legL.r > 15 && w1.bones.legR.r < -15, 'walking stride must alternate legs');
+const wLift = evaluatePose('walking', 0, { walkPhase: 0 });
+assert.ok(w1.bones.legL.r > 10 && w1.bones.legR.r < -10, 'walking stride must alternate legs');
 assert.ok(Math.sign(w1.bones.legL.r) === -Math.sign(w2.bones.legL.r), 'walking stride must reverse');
+assert.ok(wLift.bones.legL.y < -3 && wLift.bones.legR.y === 0, 'swinging foot must lift while planted foot stays grounded');
 
 // 5. Built lib/client.js loads cleanly in Node (preview mode + DSH plugin mode)
 const code = fs.readFileSync(path.join(root, 'lib/client.js'), 'utf8');

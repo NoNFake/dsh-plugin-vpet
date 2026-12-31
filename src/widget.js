@@ -26,6 +26,9 @@ export class VPetWidget {
     this.walkPhase = 0;
     this.walkTarget = null;
     this.pointer = null;
+    this.velX = 0;
+    this.velY = 0;
+    this.prevPos = null;
     this.rafId = 0;
     this.lastFrameAt = 0;
     this.currentView = this.machine.view(now());
@@ -90,11 +93,12 @@ export class VPetWidget {
     this.listen(this.button, 'click', e => {
       if (this.suppressClick) { this.suppressClick = false; return; }
       if (e.detail === 0) this.openPanel();
-      else { this.walkTarget = null; this.machine.touch(this.now()); this.paint(); }
+      else { this.walkTarget = null; this.rig.impulse(0.12); this.machine.touch(this.now()); this.paint(); }
     });
     this.listen(this.button, 'dblclick', e => {
       e.preventDefault();
       this.walkTarget = null;
+      this.rig.impulse(0.15);
       this.machine.triggerActivity(this.now());
       this.paint();
     });
@@ -345,8 +349,21 @@ export class VPetWidget {
       const dt = Math.min(0.05, Math.max(0.001, (ts - this.lastFrameAt) / 1000));
       this.lastFrameAt = ts;
       this.stepWalk(dt);
+      if (this.position) {
+        if (this.prevPos) {
+          const rawVx = (this.position.x - this.prevPos.x) / dt;
+          const rawVy = (this.position.y - this.prevPos.y) / dt;
+          const blend = 1 - Math.exp(-14 * dt);
+          this.velX += (rawVx - this.velX) * blend;
+          this.velY += (rawVy - this.velY) * blend;
+        }
+        this.prevPos = { x: this.position.x, y: this.position.y };
+      }
       const { gazeX, gazeY } = this.gaze();
-      this.rig.step(this.currentView.state, dt, { dragging: Boolean(this.drag), facing: this.facing, walkPhase: this.walkPhase, gazeX, gazeY });
+      this.rig.step(this.currentView.state, dt, {
+        dragging: Boolean(this.drag), facing: this.facing, walkPhase: this.walkPhase,
+        gazeX, gazeY, vx: this.velX, vy: this.velY,
+      });
       this.rafId = requestAnimationFrame(tick);
     };
     this.rafId = requestAnimationFrame(tick);
