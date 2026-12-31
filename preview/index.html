@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>dsh-plugin-vpet — VTuber Sprite Preview</title>
+<title>dsh-plugin-vpet — Skeletal Companion Preview</title>
 <style>
   :root {
     --bg: #0f1320;
@@ -13,8 +13,6 @@
     --border: rgba(255,255,255,.09);
     --accent: #68a5ff;
     --stage: #151a2a;
-    --bubble-bg: #f4f7ff;
-    --bubble-ink: #273252;
   }
   body.theme-light {
     --bg: #eef2fa;
@@ -24,12 +22,9 @@
     --border: rgba(22,29,47,.1);
     --accent: #2e6de0;
     --stage: #f4f7fc;
-    --bubble-bg: #ffffff;
-    --bubble-ink: #273252;
   }
-  body.theme-checker {
-    --stage: transparent;
-  }
+  body.theme-checker { --stage: transparent; }
+  body[data-skin="gothic"] { --accent: #b81d4a; }
   * { box-sizing: border-box; }
   body {
     margin: 0;
@@ -37,11 +32,11 @@
     background: var(--bg);
     color: var(--ink);
     min-height: 100vh;
-    padding: 24px 24px 160px;
+    padding: 24px 24px 200px;
     transition: background .2s, color .2s;
   }
   header {
-    max-width: 1120px;
+    max-width: 1180px;
     margin: 0 auto 20px;
     display: flex;
     flex-wrap: wrap;
@@ -51,13 +46,8 @@
   }
   h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
   .subtitle { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
-  .controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-  button, .pill {
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  button {
     font: inherit;
     font-size: 12px;
     padding: 7px 12px;
@@ -66,31 +56,19 @@
     background: var(--card);
     color: var(--ink);
     cursor: pointer;
-    transition: border-color .15s, background .15s, transform .1s;
-  }
-  button:hover { border-color: var(--accent); }
-  button.active {
-    background: var(--accent);
-    color: #fff;
-    border-color: var(--accent);
-  }
-  .scale-wrap {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    font-size: 12px;
-    color: var(--muted);
-    background: var(--card);
-    border: 1px solid var(--border);
-    padding: 5px 12px;
-    border-radius: 999px;
+    gap: 6px;
+    transition: border-color .15s, background .15s;
   }
-  .scale-wrap input { width: 90px; accent-color: var(--accent); }
+  button:hover { border-color: var(--accent); }
+  button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .swatch { width: 9px; height: 9px; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); }
   .grid {
-    max-width: 1120px;
+    max-width: 1180px;
     margin: 0 auto;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
     gap: 14px;
   }
   .card {
@@ -113,7 +91,7 @@
     display: grid;
     place-items: center;
     background: var(--stage);
-    position: relative;
+    padding: 12px;
     overflow: hidden;
   }
   body.theme-checker .stage {
@@ -125,32 +103,9 @@
     background-size: 16px 16px;
     background-position: 0 0, 0 8px, 8px -8px, -8px 0;
   }
-  .stage img {
-    width: 84%;
-    height: 84%;
-    object-fit: contain;
-    user-select: none;
-    -webkit-user-drag: none;
-  }
-  .card.motion img.anim-bounce { animation: soft-bob 2.8s ease-in-out infinite; }
-  .card.missing .stage {
-    color: var(--muted);
-    font-size: 12px;
-    text-align: center;
-    padding: 18px;
-  }
-  .meta {
-    padding: 10px 12px 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-  .meta-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-  }
+  .rig-slot { width: 100%; height: 100%; }
+  .meta { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 3px; }
+  .meta-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .name { font-size: 13px; font-weight: 650; }
   .tag {
     font-size: 10px;
@@ -161,132 +116,161 @@
     border: 1px solid var(--border);
   }
   .desc { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
-
-  /* Floating DSH-like draggable companion preview */
-  .pet {
-    position: fixed;
-    right: 24px;
-    bottom: 24px;
-    width: 176px;
-    height: 176px;
-    cursor: grab;
-    user-select: none;
-    touch-action: none;
-    z-index: 20;
-    display: grid;
-    place-items: end center;
-    filter: drop-shadow(0 8px 18px rgba(0,0,0,.35));
-  }
-  .pet:active { cursor: grabbing; }
-  .pet img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    pointer-events: none;
-  }
-  .bubble {
-    position: absolute;
-    bottom: calc(100% + 2px);
-    left: 50%;
-    transform: translateX(-50%);
-    white-space: nowrap;
-    background: var(--bubble-bg);
-    color: var(--bubble-ink);
-    font-size: 13px;
-    font-weight: 600;
-    padding: 7px 12px;
-    border-radius: 14px;
-    box-shadow: 0 6px 18px rgba(0,0,0,.22);
-    pointer-events: none;
-  }
-  .bubble::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: -5px;
-    width: 10px;
-    height: 10px;
-    background: var(--bubble-bg);
-    transform: translateX(-50%) rotate(45deg);
-  }
-  body.pet-bounce .pet img { animation: soft-bob 3s ease-in-out infinite; }
-  @keyframes soft-bob {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-4px); }
-  }
 </style>
 </head>
-<body class="pet-bounce">
+<body data-skin="maid">
   <header>
     <div>
-      <h1>Whale-Maid VTuber Sprites — Превью анимаций</h1>
-      <p class="subtitle">10 готовых прозрачных WebP-лупов (по 4 кадра, 320×320, ~105 KiB каждый). Нажми на карточку, чтобы переключить питомца в углу (его можно перетаскивать).</p>
+      <h1>Whale-Maid VPet — Скелетная модель (SVG Rig)</h1>
+      <p class="subtitle">15 анимаций на отдельном 2D-скелете, автономная ходьба и занятия, переключатель скинов. ПКМ по питомцу — настройки; двойной клик — случайное занятие.</p>
     </div>
-    <div class="controls">
+    <div class="controls" id="controls">
+      <span id="skinControls"></span>
       <button id="bgDark" class="active" type="button">Тёмный</button>
       <button id="bgLight" type="button">Светлый</button>
       <button id="bgChecker" type="button">Шахматка</button>
-      <button id="autoBtn" type="button">Авто-цикл</button>
-      <button id="bobBtn" class="active" type="button">Лёгкий bounce</button>
-      <label class="scale-wrap">Размер
-        <input id="scale" type="range" min="65" max="160" step="5" value="100" />
-        <span id="scaleOut">100%</span>
-      </label>
+      <button id="autoBtn" class="active" type="button">Автономный режим</button>
     </div>
   </header>
 
   <main class="grid" id="grid"></main>
-
-  <div class="pet" id="pet" title="Перетащи меня">
-    <div class="bubble" id="bubble">Готова к работе!</div>
-    <img id="petImg" src="../assets/sprites/idle.webp" alt="Whale-maid pet" />
-  </div>
+  <div id="liveHost"></div>
 
 <script>
-const STATES = [
-  { id: 'idle',      title: 'Покой (дыхание)',     hook: 'resting',      bubble: 'Жду задачу~',         desc: 'Моргание, лёгкий вдох, движение хвоста и ахоге.' },
-  { id: 'typing',    title: 'Печатает на клаве',   hook: 'working',      bubble: 'Пишу код… клац-клац', desc: 'Компактная клавиатура, быстрые нажатия, щёчки в фокусе.' },
-  { id: 'thinking',  title: 'Думает',              hook: 'working/alt',  bubble: 'Хмм, дай подумать…',  desc: 'Рука у подбородка, точки мыслей → знак ? → лампочка.' },
-  { id: 'freezing',  title: 'Зависла / buffering', hook: 'lag/stall',    bubble: 'brain.exe не отвечает…', desc: 'Спиннер загрузки, глаза-точки → спирали → пустой взгляд.' },
-  { id: 'coffee',    title: 'Пьёт кофе',           hook: 'resting/alt',  bubble: 'Перерыв на кофе ☕',   desc: 'Кружка с китом, пар, закрытые глаза от удовольствия.' },
-  { id: 'waiting',   title: 'Ждёт тебя',           hook: 'waiting',      bubble: 'Нужно твоё решение!', desc: 'Сложенные лапки и плавающий вопрос ?.' },
-  { id: 'celebrate', title: 'Празднует победу',    hook: 'celebrate',    bubble: 'Ура! Всё готово ✨',   desc: 'Прыжок, глаза-звёздочки, ленты и конфетти.' },
-  { id: 'error',     title: 'Ошибка / паника',     hook: 'error',        bubble: 'Ой-ой, что-то упало!', desc: 'Испуг с !, дрожь, слёзки и головокружение.' },
-  { id: 'sleeping',  title: 'Спит',                hook: 'sleeping',     bubble: 'Zzz…',                desc: 'Сидячий сон с пузырём и плавающими Z.' },
-  { id: 'waving',    title: 'Приветствует',        hook: 'click/touch',  bubble: 'Привет! ♥',           desc: 'Машет рукой, подмигивает, сердечко и искорки.' },
-];
+window.__VPET_PREVIEW__ = null;
+window.__ModuleLoader__ = { load: mod => { window.__VPET_PREVIEW__ = mod.factory(null); } };
+</script>
+<script src="../lib/client.js"></script>
+<script>
+const api = window.__VPET_PREVIEW__;
+const { VPetWidget, PetRig, SKINS, SKIN_IDS, STATES, AUTONOMOUS_STATES, translate, CSS } = api;
 
-const grid = document.getElementById('grid');
-const pet = document.getElementById('pet');
-const petImg = document.getElementById('petImg');
-const bubble = document.getElementById('bubble');
-let activeId = 'idle';
-let autoTimer = null;
+// Inject rig CSS rules for the preview gallery cards
+const rigStyle = document.createElement('style');
+rigStyle.textContent = CSS.replace(/:host/g, '.preview-noop');
+document.head.append(rigStyle);
 
-function selectState(id) {
-  const s = STATES.find(item => item.id === id);
-  if (!s) return;
-  activeId = s.id;
-  petImg.src = `../assets/sprites/${s.id}.webp`;
-  bubble.textContent = s.bubble;
-  for (const el of grid.querySelectorAll('.card[data-id]')) {
-    el.classList.toggle('active', el.dataset.id === s.id);
+const liveHost = document.getElementById('liveHost');
+const widget = new VPetWidget(liveHost, { css: CSS, language: 'ru' });
+let forcedState = null;
+let autoOn = true;
+
+function applyPreviewSkin(skinId) {
+  document.body.dataset.skin = skinId;
+  for (const r of cardRigs) r.setSkin(skinId);
+  for (const btn of document.querySelectorAll('[data-skin-btn]')) {
+    btn.classList.toggle('active', btn.dataset.skinBtn === skinId);
   }
 }
 
-for (const s of STATES) {
+widget.update({ available: true, running: false, pending: false, workingCount: 0 });
+document.body.dataset.skin = widget.preferences.skin;
+
+const HOOK_LABELS = {
+  idle: 'resting',
+  walking: 'auto/walk',
+  typing: 'working',
+  thinking: 'working/alt',
+  freezing: 'lag/stall',
+  coffee: 'auto',
+  reading: 'auto',
+  music: 'auto',
+  stretching: 'auto',
+  playing: 'auto',
+  waiting: 'waiting',
+  celebrate: 'celebrate',
+  error: 'error',
+  sleeping: 'sleeping',
+  waving: 'click/touch',
+};
+
+const skinControls = document.getElementById('skinControls');
+for (const id of SKIN_IDS) {
+  const s = SKINS[id];
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.dataset.skinBtn = id;
+  btn.className = id === widget.preferences.skin ? 'active' : '';
+  btn.innerHTML = s.swatches.map(c => `<span class="swatch" style="background:${c}"></span>`).join('') + translate('ru', s.labelKey);
+  btn.addEventListener('click', () => {
+    widget.setSkin(id);
+    applyPreviewSkin(id);
+  });
+  skinControls.append(btn);
+}
+
+const grid = document.getElementById('grid');
+const cardRigs = [];
+const cardEls = [];
+for (const id of STATES) {
   const card = document.createElement('article');
-  card.className = 'card' + (s.id === activeId ? ' active' : '');
-  card.dataset.id = s.id;
-  card.innerHTML = `
-    <div class="stage"><img src="../assets/sprites/${s.id}.webp" alt="${s.title}" /></div>
-    <div class="meta">
-      <div class="meta-top"><span class="name">${s.title}</span><span class="tag">${s.hook}</span></div>
-      <div class="desc">${s.desc}</div>
-    </div>`;
-  card.addEventListener('click', () => { stopAuto(); selectState(s.id); });
+  card.className = 'card';
+  card.dataset.id = id;
+  const stage = document.createElement('div');
+  stage.className = 'stage';
+  const slot = document.createElement('div');
+  slot.className = 'rig-slot';
+  stage.append(slot);
+  const meta = document.createElement('div');
+  meta.className = 'meta';
+  meta.innerHTML = `
+    <div class="meta-top"><span class="name">${id}</span><span class="tag">${HOOK_LABELS[id] || ''}</span></div>
+    <div class="desc">${translate('ru', 'state.' + id)}</div>`;
+  card.append(stage, meta);
+  const rig = new PetRig(slot, { skin: widget.preferences.skin });
+  rig.snap(id);
+  cardRigs.push(rig);
+  cardEls.push({ id, card, rig });
+  card.addEventListener('click', () => {
+    forcedState = id;
+    for (const el of cardEls) el.card.classList.toggle('active', el.id === id);
+    if (AUTONOMOUS_STATES.includes(id)) {
+      widget.machine.update({ available: true, running: false, pending: false }, Date.now());
+      widget.machine.triggerActivity(Date.now(), id);
+    } else if (id === 'typing' || id === 'thinking') {
+      widget.update({ available: true, running: true, pending: false, workingCount: 1 });
+      if (id === 'thinking') widget.machine.workingSince = Date.now() - 11000;
+    } else if (id === 'waiting') {
+      widget.update({ available: true, running: false, pending: true });
+    } else if (id === 'freezing') {
+      widget.update({ available: false, running: false, pending: false });
+    } else if (id === 'error') {
+      widget.update({ available: true, running: false, pending: false, notice: { id: 'p:' + Date.now(), reason: 'error' } });
+    } else if (id === 'celebrate') {
+      widget.update({ available: true, running: false, pending: false, notice: { id: 'p:' + Date.now(), reason: 'completed' } });
+    } else if (id === 'sleeping') {
+      widget.machine.update({ available: true, running: false, pending: false }, Date.now());
+      widget.machine.idleSince = Date.now() - widget.machine.sleepAfterMs - 1000;
+    } else if (id === 'waving') {
+      widget.machine.update({ available: true, running: false, pending: false }, Date.now());
+      widget.machine.touch(Date.now());
+    } else {
+      widget.machine.update({ available: true, running: false, pending: false }, Date.now());
+      widget.machine.activity = { state: 'idle', until: Date.now() + 8000 };
+    }
+    widget.paint();
+  });
   grid.append(card);
 }
+
+// Sync skin switcher if changed inside the widget's right-click settings panel
+setInterval(() => {
+  if (document.body.dataset.skin !== widget.preferences.skin) {
+    applyPreviewSkin(widget.preferences.skin);
+  }
+}, 250);
+
+// Animate all preview cards smoothly on one shared rAF loop
+let lastTs = performance.now();
+function animateCards(ts) {
+  const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+  lastTs = ts;
+  for (const item of cardEls) {
+    item.rig.step(item.id, dt, { walkPhase: item.rig.time * 7.6 });
+  }
+  requestAnimationFrame(animateCards);
+}
+requestAnimationFrame(animateCards);
 
 // Theme buttons
 const themes = [['bgDark', ''], ['bgLight', 'theme-light'], ['bgChecker', 'theme-checker']];
@@ -298,59 +282,15 @@ for (const [id, cls] of themes) {
   });
 }
 
-// Auto-cycle simulation
+// Autonomous toggle button
 const autoBtn = document.getElementById('autoBtn');
-function stopAuto() {
-  if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
-  autoBtn.classList.remove('active');
-}
 autoBtn.addEventListener('click', () => {
-  if (autoTimer) { stopAuto(); return; }
-  autoBtn.classList.add('active');
-  const order = ['idle', 'typing', 'thinking', 'freezing', 'waiting', 'typing', 'celebrate', 'error', 'coffee', 'sleeping', 'waving'];
-  let idx = 0;
-  selectState(order[idx++ % order.length]);
-  autoTimer = setInterval(() => selectState(order[idx++ % order.length]), 2800);
-});
-
-// Optional soft CSS bob
-const bobBtn = document.getElementById('bobBtn');
-bobBtn.addEventListener('click', () => {
-  const on = document.body.classList.toggle('pet-bounce');
-  bobBtn.classList.toggle('active', on);
-});
-
-// Scale control
-const scaleInput = document.getElementById('scale');
-const scaleOut = document.getElementById('scaleOut');
-scaleInput.addEventListener('input', () => {
-  const val = Number(scaleInput.value);
-  scaleOut.textContent = `${val}%`;
-  const px = Math.round(176 * val / 100);
-  pet.style.width = `${px}px`;
-  pet.style.height = `${px}px`;
-});
-
-// Drag floating pet
-let drag = null;
-pet.addEventListener('pointerdown', e => {
-  if (e.button !== 0) return;
-  const r = pet.getBoundingClientRect();
-  drag = { x: e.clientX, y: e.clientY, left: r.left, top: r.top };
-  pet.setPointerCapture(e.pointerId);
-});
-pet.addEventListener('pointermove', e => {
-  if (!drag) return;
-  const nx = Math.max(8, Math.min(window.innerWidth - pet.offsetWidth - 8, drag.left + e.clientX - drag.x));
-  const ny = Math.max(56, Math.min(window.innerHeight - pet.offsetHeight - 8, drag.top + e.clientY - drag.y));
-  pet.style.left = `${nx}px`;
-  pet.style.top = `${ny}px`;
-  pet.style.right = 'auto';
-  pet.style.bottom = 'auto';
-});
-pet.addEventListener('pointerup', e => {
-  if (drag && pet.hasPointerCapture(e.pointerId)) pet.releasePointerCapture(e.pointerId);
-  drag = null;
+  autoOn = !autoOn;
+  autoBtn.classList.toggle('active', autoOn);
+  widget.preferences.autonomy = autoOn;
+  widget.machine.autonomy = autoOn;
+  widget.applyPreferences();
+  widget.paint();
 });
 </script>
 </body>

@@ -7,7 +7,7 @@
   },
   "homepage": "https://github.com/NoNFake/dsh-plugin-vpet",
   "bugs": { "url": "https://github.com/NoNFake/dsh-plugin-vpet/issues" },
-  "description": "Chibi whale-maid VTuber companion for DeepSeek Harness with 10 animated WebP states.",
+  "description": "Articulated 2D SVG skeletal whale-maid companion for DeepSeek Harness with autonomous life and clothing skins (Classic Maid & Gothic).",
   "icon": "./assets/icon.png",
   "type": "module",
   "license": "MIT",
