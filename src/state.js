@@ -47,7 +47,7 @@ export function cleanPreferences(value) {
   const source = value && typeof value === 'object' ? value : {};
   const finite = (v) => typeof v === 'number' && Number.isFinite(v);
   return {
-    scale: finite(source.scale) ? Math.min(1.6, Math.max(0.65, source.scale)) : 1,
+    scale: finite(source.scale) ? Math.min(2, Math.max(0.5, source.scale)) : 1,
     hidden: source.hidden === true,
     motion: source.motion !== false,
     autonomy: source.autonomy !== false,

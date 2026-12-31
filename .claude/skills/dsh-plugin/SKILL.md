@@ -22,5 +22,5 @@ In-window DeepSeek Harness plugin mirroring the proven `dsh-plugin-whale-pet` Co
   - click greeting → `waving`; double-click → `triggerActivity()`
   - `idle` + `autonomy: true` → schedules non-repeating `AUTONOMOUS_STATES` (`walking`, `coffee`, `reading`, `music`, `stretching`, `playing`) with `idle` breathers; `finishWalk()` exits `walking` on arrival; `sleeping` after `sleepAfterMs`.
 - **Autonomous walk persistence:** Never write `localStorage` during autonomous walking; only user drag, arrow keys, or reset persist `x, y`.
-- **Clothing skins:** `skin` preference (`maid` | `gothic`) defaults to `'maid'` for backward compatibility with legacy v1 stored prefs.
+- **Clothing skins & scale:** `skin` preference (`maid` | `gothic`) defaults to `'maid'` for backward compatibility with legacy v1 stored prefs; `scale` clamps to `[0.5, 2.0]` (`50%–200%`) and syncs between the widget settings panel and `preview/index.html`.
 - **Locales:** Supports `en`, `ru`, and `zh` resolved solely from DSH's `locale` service.

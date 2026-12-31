@@ -19,6 +19,10 @@ assert.equal(normalizeSkin('nope'), 'maid');
 const legacy = cleanPreferences({ scale: 1.2, hidden: false, motion: true, scope: 'current', sleepAfterMs: 30000, x: 100, y: 200 });
 assert.equal(legacy.skin, 'maid');
 assert.equal(legacy.autonomy, true);
+assert.equal(cleanPreferences({ scale: 0.5 }).scale, 0.5);
+assert.equal(cleanPreferences({ scale: 2.0 }).scale, 2.0);
+assert.equal(cleanPreferences({ scale: 0.1 }).scale, 0.5);
+assert.equal(cleanPreferences({ scale: 5.0 }).scale, 2.0);
 
 // 2. Skins + i18n completeness across en, ru, zh
 assert.deepEqual([...SKIN_IDS], ['maid', 'gothic']);

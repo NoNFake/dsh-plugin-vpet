@@ -64,6 +64,19 @@
   button:hover { border-color: var(--accent); }
   button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
   .swatch { width: 9px; height: 9px; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); }
+  .scale-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 5px 12px;
+    border-radius: 999px;
+  }
+  .scale-wrap input { width: 96px; accent-color: var(--accent); cursor: pointer; }
+  .scale-wrap span { min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
   .grid {
     max-width: 1180px;
     margin: 0 auto;
@@ -130,6 +143,10 @@
       <button id="bgLight" type="button">Светлый</button>
       <button id="bgChecker" type="button">Шахматка</button>
       <button id="autoBtn" class="active" type="button">Автономный режим</button>
+      <label class="scale-wrap">Размер
+        <input id="scale" type="range" min="50" max="200" step="5" value="100" />
+        <span id="scaleOut">100%</span>
+      </label>
     </div>
   </header>
 
@@ -253,11 +270,27 @@ for (const id of STATES) {
   grid.append(card);
 }
 
-// Sync skin switcher if changed inside the widget's right-click settings panel
+// Scale slider (synced with the widget's right-click settings panel)
+const scaleInput = document.getElementById('scale');
+const scaleOut = document.getElementById('scaleOut');
+function syncScaleUI() {
+  const pct = Math.round(widget.preferences.scale * 100);
+  if (Number(scaleInput.value) !== pct) scaleInput.value = String(pct);
+  scaleOut.textContent = `${pct}%`;
+}
+syncScaleUI();
+scaleInput.addEventListener('input', () => {
+  const pct = Number(scaleInput.value);
+  scaleOut.textContent = `${pct}%`;
+  widget.setScale(pct / 100);
+});
+
+// Sync skin switcher & scale if changed inside the widget's right-click settings panel
 setInterval(() => {
   if (document.body.dataset.skin !== widget.preferences.skin) {
     applyPreviewSkin(widget.preferences.skin);
   }
+  syncScaleUI();
 }, 250);
 
 // Animate all preview cards smoothly on one shared rAF loop
