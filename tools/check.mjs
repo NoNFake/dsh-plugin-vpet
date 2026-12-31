@@ -76,7 +76,7 @@ for (let ms = 0; ms < 100000; ms += 10000) {
 for (const st of STATES) {
   for (const opts of [{}, { dragging: true }, { facing: -1, gazeX: 0.7, gazeY: -0.4 }]) {
     const pose = evaluatePose(st, 1.25, opts);
-    assert.ok(Number.isFinite(pose.shadowScale) && Number.isFinite(pose.pupilX) && Number.isFinite(pose.pupilY));
+    assert.ok(Number.isFinite(pose.shadowScale));
     for (const bone of RIG_BONE_NAMES) {
       const b = pose.bones[bone];
       for (const k of ['x', 'y', 'r', 'sx', 'sy']) {
@@ -102,6 +102,11 @@ assert.equal(previewExports.STATES.length, 15);
 assert.deepEqual([...previewExports.SKIN_IDS], ['maid', 'gothic']);
 assert.equal(typeof previewExports.PetRig, 'function');
 assert.equal(typeof previewExports.VPetWidget, 'function');
+assert.equal(previewExports.RIG_ASSET_KEYS.length, 24);
+for (const key of previewExports.RIG_ASSET_KEYS) {
+  const uri = previewExports.RIG_ASSETS[key];
+  assert.ok(typeof uri === 'string' && uri.startsWith('data:image/webp;base64,'), `invalid rig asset: ${key}`);
+}
 
 const mockReact = { createElement: () => null, useRef: () => ({}), useEffect: () => {}, Component: class {} };
 const plugin = captured.factory(() => mockReact);

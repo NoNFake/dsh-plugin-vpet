@@ -6,8 +6,9 @@ import { bubbleLayout } from './bubble-layout.js';
 
 /** Framework-independent Shadow DOM widget driving the articulated SVG PetRig. */
 export class VPetWidget {
-  constructor(host, { css, storage, language = 'en', now = () => Date.now(), onView = () => {}, onScopeChange = () => {} } = {}) {
+  constructor(host, { assets, css, storage, language = 'en', now = () => Date.now(), onView = () => {}, onScopeChange = () => {} } = {}) {
     this.host = host;
+    this.assets = assets;
     this.language = normalizeLanguage(language);
     this.originalLang = host.getAttribute('lang');
     this.now = now;
@@ -79,7 +80,7 @@ export class VPetWidget {
     this.motion = this.root.querySelector('#vpet-motion');
     this.sleep = this.root.querySelector('#vpet-sleep');
     this.skinButtons = [...this.root.querySelectorAll('.skin-option')];
-    this.rig = new PetRig(this.art, { skin: this.preferences.skin });
+    this.rig = new PetRig(this.art, { assets: this.assets, skin: this.preferences.skin });
 
     this.listen(this.button, 'pointerdown', e => this.pointerDown(e));
     this.listen(this.button, 'pointermove', e => this.pointerMove(e));

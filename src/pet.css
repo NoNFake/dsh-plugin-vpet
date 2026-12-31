@@ -11,23 +11,6 @@
 .pet-button:active{cursor:grabbing}.pet-button:focus-visible{outline:2px dashed var(--accent);outline-offset:2px}
 .pet-art{display:block;position:relative;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 6px 12px #1c2d5838)}
 .vpet-svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
-.vpet-svg [data-skin-only]{display:none}
-.vpet-svg[data-skin=maid] [data-skin-only=maid]{display:inline}
-.vpet-svg[data-skin=gothic] [data-skin-only=gothic]{display:inline}
-.vpet-svg [data-eyes-group]{display:none}
-.vpet-svg[data-eyes=normal] [data-eyes-group=normal],
-.vpet-svg[data-eyes=happy] [data-eyes-group=happy],
-.vpet-svg[data-eyes=sleep] [data-eyes-group=sleep],
-.vpet-svg[data-eyes=blank] [data-eyes-group=blank],
-.vpet-svg[data-eyes=panic] [data-eyes-group=panic],
-.vpet-svg[data-eyes=star] [data-eyes-group=star]{display:inline}
-.vpet-svg [data-mouth-group]{display:none}
-.vpet-svg[data-mouth=smile] [data-mouth-group=smile],
-.vpet-svg[data-mouth=open] [data-mouth-group=open],
-.vpet-svg[data-mouth=small] [data-mouth-group=small],
-.vpet-svg[data-mouth=o] [data-mouth-group=o],
-.vpet-svg[data-mouth=panic] [data-mouth-group=panic],
-.vpet-svg[data-mouth=sleep] [data-mouth-group=sleep]{display:inline}
 .vpet-svg [data-prop-group]{display:none}
 .vpet-svg[data-prop=typing] [data-prop-group=typing],
 .vpet-svg[data-prop=coffee] [data-prop-group=coffee],

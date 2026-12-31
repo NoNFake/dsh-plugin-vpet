@@ -143,7 +143,7 @@ window.__ModuleLoader__ = { load: mod => { window.__VPET_PREVIEW__ = mod.factory
 <script src="../lib/client.js"></script>
 <script>
 const api = window.__VPET_PREVIEW__;
-const { VPetWidget, PetRig, SKINS, SKIN_IDS, STATES, AUTONOMOUS_STATES, translate, CSS } = api;
+const { VPetWidget, PetRig, RIG_ASSETS, SKINS, SKIN_IDS, STATES, AUTONOMOUS_STATES, translate, CSS } = api;
 
 // Inject rig CSS rules for the preview gallery cards
 const rigStyle = document.createElement('style');
@@ -151,7 +151,7 @@ rigStyle.textContent = CSS.replace(/:host/g, '.preview-noop');
 document.head.append(rigStyle);
 
 const liveHost = document.getElementById('liveHost');
-const widget = new VPetWidget(liveHost, { css: CSS, language: 'ru' });
+const widget = new VPetWidget(liveHost, { assets: RIG_ASSETS, css: CSS, language: 'ru' });
 let forcedState = null;
 let autoOn = true;
 
@@ -217,7 +217,7 @@ for (const id of STATES) {
     <div class="meta-top"><span class="name">${id}</span><span class="tag">${HOOK_LABELS[id] || ''}</span></div>
     <div class="desc">${translate('ru', 'state.' + id)}</div>`;
   card.append(stage, meta);
-  const rig = new PetRig(slot, { skin: widget.preferences.skin });
+  const rig = new PetRig(slot, { assets: RIG_ASSETS, skin: widget.preferences.skin });
   rig.snap(id);
   cardRigs.push(rig);
   cardEls.push({ id, card, rig });
