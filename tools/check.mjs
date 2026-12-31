@@ -104,7 +104,7 @@ assert.equal(previewExports.STATES.length, 15);
 assert.deepEqual([...previewExports.SKIN_IDS], ['maid', 'gothic']);
 assert.equal(typeof previewExports.PetRig, 'function');
 assert.equal(typeof previewExports.VPetWidget, 'function');
-assert.equal(previewExports.RIG_ASSET_KEYS.length, 33);
+assert.equal(previewExports.RIG_ASSET_KEYS.length, 35);
 for (const key of previewExports.RIG_ASSET_KEYS) {
   const uri = previewExports.RIG_ASSETS[key];
   assert.ok(typeof uri === 'string' && uri.startsWith('data:image/webp;base64,'), `invalid rig asset: ${key}`);

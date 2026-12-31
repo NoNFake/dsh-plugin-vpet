@@ -5,13 +5,14 @@ description: Conventions for the Live2D-style 2D cutout WebP skeletal model, pos
 
 # Skeletal Rig
 
-Live2D-style 2D cutout skeletal puppet (`viewBox="0 0 220 240"`) using 33 aligned transparent WebP artwork parts (`assets/rig/`, ~214 KiB total) mounted on a hierarchical bone tree with smooth exponential damping in `requestAnimationFrame`. Matches the original chibi whale-maid art style (`maid`) and includes a **full-dark monochrome Gothic** skin (`gothic`: zero red, jet-black hair & tail, winged black eyeliner, black lips).
+Live2D-style 2D cutout skeletal puppet (`viewBox="0 0 220 240"`) using 35 aligned transparent WebP artwork parts (`assets/rig/`, ~199 KiB total) mounted on a hierarchical bone tree with smooth exponential damping in `requestAnimationFrame`. Matches the original chibi whale-maid art style (`maid`) and includes a **full-dark monochrome Gothic** skin (`gothic`: zero red, jet-black hair & tail, winged black eyeliner, black lips).
 
 ## Asset Layout (`assets/rig/`)
 
-- `maid/` (13 files): `head`, `head_happy`, `head_sleep`, `head_star`, `head_panic`, `head_blank`, `back_hair`, `tail`, `torso` (outer sleeves trimmed so separate arms never double up), `arm_l`, `arm_r`, `leg_l`, `leg_r`.
-- `gothic/` (15 files): full-dark monochrome counterparts including `head*`, `back_hair`, `tail`, sleeveless corset `torso`, `arm_l`, `arm_r`, `leg_l`, `leg_r`, `headphones`, `coffee`.
-- `props/` (5 files): `keyboard`, `coffee`, `book`, `headphones`, `orb`.
+- `maid/` (15 files): `head`, `head_happy`, `head_sleep`, `head_star`, `head_panic`, `head_blank`, `back_hair`, `tail`, `torso` (outer sleeves trimmed), `upper_arm_l`, `upper_arm_r`, `forearm_l`, `forearm_r`, `leg_l`, `leg_r`.
+- `gothic/` (16 files): full-dark monochrome counterparts including `head*`, `back_hair`, `tail`, sleeveless corset `torso`, `upper_arm_l`, `upper_arm_r`, `forearm_l`, `forearm_r`, `leg_l`, `leg_r`, `coffee`.
+- `props/` (4 files): `keyboard`, `coffee`, `book`, `orb` (awkward oversized headphones removed — `music` uses animated floating `♪ ♫ ♬` notes).
+- **2-segment elbow-articulated arms:** `split_arm_at_elbow()` splits each arm at the lace cuff onto a canonical `80×104` canvas with a relaxed `±18°` inward forearm bend and 6px cuff overlap. `forearmL`/`forearmR` render **behind** `upper_arm_l`/`upper_arm_r` so elbow bends stay seamless with zero gaps.
 - **Full-head expression swapping (zero seam):** Replaced partial face-patch overlays (`assets/rig/expr/`) with full normalized `200×174` head WebPs per expression (`align_bottom=True`). Blinking and expression transitions have 0px jitter and zero temple shadow/seam.
 - **Under-chin hair trim (neck visibility):** `trim_under_chin_hair()` in `tools/build-rig-parts.py` erases only the stray center back-hair tuft below `chin_y + 3` (`x ∈ [34%..66%]`), leaving cheek-framing side locks intact so the neck, gothic choker + onyx pendant, and maid collar + sky-blue bow stay cleanly visible beneath the chin.
 - Generated/sliced offline by `tools/build-rig-parts.py` using chroma-key `greenness = g - max(r, b)` (smooth ramp `28..95`, despill clamp `g <= max(r, b) + 10` where `greenness > 10`).
@@ -19,7 +20,7 @@ Live2D-style 2D cutout skeletal puppet (`viewBox="0 0 220 240"`) using 33 aligne
 ## Bone Tree & Pivot Invariants
 
 - Nested `<g data-bone="...">` hierarchy with fixed anatomical pivots in `BONE_PIVOTS`:
-  - `root` → `hips` → `backHair`, `tail`, `legL`, `legR`, `torso` → `armL`, `armR`, `head`.
+  - `root` → `hips` → `backHair`, `tail`, `legL`, `legR`, `torso` → `armL` → `forearmL`, `armR` → `forearmR`, `head`.
 - SVG `rotate(+θ)` is clockwise:
   - `armL`: positive `+` raises arm outward/up-left; negative `-` moves inward across chest.
   - `armR`: negative `-` raises arm outward/up-right; positive `+` moves inward across chest.

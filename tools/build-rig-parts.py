@@ -181,6 +181,52 @@ def trim_under_chin_hair(head_img: Image.Image) -> Image.Image:
     return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), mode="RGBA")
 
 
+def split_arm_at_elbow(arm_img: Image.Image, side: str) -> tuple[Image.Image, Image.Image]:
+    """Split a chibi arm at the lace cuff into canonical 80x104 upper_arm & gently-bent forearm."""
+    CW, CH = 80, 104
+    arr = np.array(arm_img.convert("RGBA"), dtype=np.float32)
+    h, w, _ = arr.shape
+    r, g, b, a = arr[..., 0], arr[..., 1], arr[..., 2], arr[..., 3]
+    skin_px = (a > 180) & (r > 195) & (g > 155) & (b > 135) & (r > b + 12)
+    ys, xs = np.where(skin_px)
+    if len(ys) == 0:
+        raise RuntimeError(f"Could not detect forearm skin in arm ({side})")
+    skin_top = int(ys.min())
+    top_xs = xs[ys <= skin_top + 4]
+    elbow_x = float(top_xs.mean())
+
+    # upper_arm: sleeve + full lace cuff (remove only peach forearm skin below cuff)
+    upper_arr = arr.copy()
+    upper_arr[skin_px & (np.arange(h)[:, None] >= skin_top), 3] = 0
+    upper_raw = Image.fromarray(np.clip(upper_arr, 0, 255).astype(np.uint8), mode="RGBA")
+
+    # forearm: peach forearm + hand with 6px vertical overlap up behind lace cuff
+    fore_arr = arr.copy()
+    fore_keep = skin_px & (np.arange(h)[:, None] >= max(0, skin_top - 6))
+    # Dilate slightly to preserve the crisp dark outline around forearm & fingers
+    keep_mask = Image.fromarray((fore_keep.astype(np.uint8) * 255), mode="L").filter(ImageFilter.MaxFilter(5))
+    km = np.array(keep_mask, dtype=np.float32) / 255.0
+    fore_arr[..., 3] = fore_arr[..., 3] * km
+    fore_raw = Image.fromarray(np.clip(fore_arr, 0, 255).astype(np.uint8), mode="RGBA")
+
+    # Place onto canonical 80x104 canvas with fixed elbow pivot
+    target_ex = 44.0 if side == "l" else 36.0
+    target_ey = 46.0
+    ox = round(target_ex - elbow_x)
+    oy = round(target_ey - skin_top)
+
+    upper_c = Image.new("RGBA", (CW, CH), (0, 0, 0, 0))
+    fore_c = Image.new("RGBA", (CW, CH), (0, 0, 0, 0))
+    upper_c.alpha_composite(upper_raw, (ox, oy))
+    fore_c.alpha_composite(fore_raw, (ox, oy))
+
+    # Relax forearm slightly inward so neutral 0deg hangs naturally close to her waist
+    # PIL.rotate(+deg) is CCW: left arm swings inward toward body (+deg), right swings inward (-deg)
+    relax_deg = 18.0 if side == "l" else -18.0
+    fore_c = fore_c.rotate(relax_deg, resample=Image.Resampling.BICUBIC, center=(target_ex, target_ey))
+    return upper_c, fore_c
+
+
 def save_webp(img: Image.Image, rel: str, quality: int = 83) -> int:
     dest = OUT / f"{rel}.webp"
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -208,8 +254,10 @@ def main() -> None:
     maid_torso_raw, _ = trim_and_resize(quad(sheets["maid_core"], 1, 0), 172)
     maid_torso = remove_maid_outer_sleeves(maid_torso_raw)
     maid_tail, _ = trim_and_resize(quad(sheets["maid_core"], 1, 1), 124)
-    maid_arm_l, _ = trim_and_resize(quad(sheets["maid_limbs"], 0, 0), 100)
-    maid_arm_r, _ = trim_and_resize(quad(sheets["maid_limbs"], 0, 1), 100)
+    maid_arm_l_raw, _ = trim_and_resize(quad(sheets["maid_limbs"], 0, 0), 96)
+    maid_arm_r_raw, _ = trim_and_resize(quad(sheets["maid_limbs"], 0, 1), 96)
+    maid_upper_l, maid_fore_l = split_arm_at_elbow(maid_arm_l_raw, "l")
+    maid_upper_r, maid_fore_r = split_arm_at_elbow(maid_arm_r_raw, "r")
     maid_leg_l, _ = trim_and_resize(quad(sheets["maid_limbs"], 1, 0), 96)
     maid_leg_r, _ = trim_and_resize(quad(sheets["maid_limbs"], 1, 1), 96)
 
@@ -227,8 +275,10 @@ def main() -> None:
     goth_back_hair, _ = trim_and_resize(quad(sheets["gothic_dark"], 0, 1), 200)
     goth_torso, _ = trim_and_resize(quad(sheets["gothic_dark"], 1, 0), 172)
     goth_tail, _ = trim_and_resize(quad(sheets["gothic_dark"], 1, 1), 124)
-    goth_arm_l = to_goth_monochrome(trim_and_resize(quad(sheets["gothic_old"], 1, 0), 100)[0], keep_skin=True, darken_factor=0.68)
-    goth_arm_r = to_goth_monochrome(trim_and_resize(quad(sheets["gothic_old"], 1, 1), 100)[0], keep_skin=True, darken_factor=0.68)
+    goth_arm_l_raw = to_goth_monochrome(trim_and_resize(quad(sheets["gothic_old"], 1, 0), 96)[0], keep_skin=True, darken_factor=0.68)
+    goth_arm_r_raw = to_goth_monochrome(trim_and_resize(quad(sheets["gothic_old"], 1, 1), 96)[0], keep_skin=True, darken_factor=0.68)
+    goth_upper_l, goth_fore_l = split_arm_at_elbow(goth_arm_l_raw, "l")
+    goth_upper_r, goth_fore_r = split_arm_at_elbow(goth_arm_r_raw, "r")
     goth_leg_l = to_goth_monochrome(trim_and_resize(quad(sheets["gothic_legs_props"], 0, 0), 96)[0], keep_skin=True, darken_factor=0.64)
     goth_leg_r = to_goth_monochrome(trim_and_resize(quad(sheets["gothic_legs_props"], 0, 1), 96)[0], keep_skin=True, darken_factor=0.64)
 
@@ -236,32 +286,32 @@ def main() -> None:
     keyboard, _ = trim_and_resize(quad(sheets["gothic_legs_props"], 1, 0), 132)
     coffee, _ = trim_and_resize(quad(sheets["gothic_legs_props"], 1, 1), 84)
     book, _ = trim_and_resize(quad(sheets["expr_b_props"], 0, 1), 116)
-    headphones, _ = trim_and_resize(quad(sheets["expr_b_props"], 1, 0), 146)
     orb, _ = trim_and_resize(quad(sheets["expr_b_props"], 1, 1), 88)
-    goth_headphones = to_goth_monochrome(headphones, keep_skin=False, darken_factor=0.45)
     goth_coffee = to_goth_monochrome(coffee, keep_skin=False, darken_factor=0.38)
 
     to_save: dict[str, Image.Image] = {
         "maid/back_hair": maid_back_hair,
         "maid/torso": maid_torso,
         "maid/tail": maid_tail,
-        "maid/arm_l": maid_arm_l,
-        "maid/arm_r": maid_arm_r,
+        "maid/upper_arm_l": maid_upper_l,
+        "maid/upper_arm_r": maid_upper_r,
+        "maid/forearm_l": maid_fore_l,
+        "maid/forearm_r": maid_fore_r,
         "maid/leg_l": maid_leg_l,
         "maid/leg_r": maid_leg_r,
         "gothic/back_hair": goth_back_hair,
         "gothic/torso": goth_torso,
         "gothic/tail": goth_tail,
-        "gothic/arm_l": goth_arm_l,
-        "gothic/arm_r": goth_arm_r,
+        "gothic/upper_arm_l": goth_upper_l,
+        "gothic/upper_arm_r": goth_upper_r,
+        "gothic/forearm_l": goth_fore_l,
+        "gothic/forearm_r": goth_fore_r,
         "gothic/leg_l": goth_leg_l,
         "gothic/leg_r": goth_leg_r,
-        "gothic/headphones": goth_headphones,
         "gothic/coffee": goth_coffee,
         "props/keyboard": keyboard,
         "props/coffee": coffee,
         "props/book": book,
-        "props/headphones": headphones,
         "props/orb": orb,
     }
     for k, im in maid_heads.items():

@@ -1,13 +1,15 @@
 import { normalizeSkin } from './skins.js';
 
-/** Live2D-style 2D cutout skeletal puppet using full-head transparent WebP layers. */
+/** Live2D-style 2D cutout skeletal puppet using full-head WebP layers & 2-segment arms. */
 export const RIG_ASSET_KEYS = Object.freeze([
   'maid/head', 'maid/head_happy', 'maid/head_sleep', 'maid/head_star', 'maid/head_panic', 'maid/head_blank',
-  'maid/back_hair', 'maid/torso', 'maid/tail', 'maid/arm_l', 'maid/arm_r', 'maid/leg_l', 'maid/leg_r',
+  'maid/back_hair', 'maid/torso', 'maid/tail',
+  'maid/upper_arm_l', 'maid/upper_arm_r', 'maid/forearm_l', 'maid/forearm_r', 'maid/leg_l', 'maid/leg_r',
   'gothic/head', 'gothic/head_happy', 'gothic/head_sleep', 'gothic/head_star', 'gothic/head_panic', 'gothic/head_blank',
-  'gothic/back_hair', 'gothic/torso', 'gothic/tail', 'gothic/arm_l', 'gothic/arm_r', 'gothic/leg_l', 'gothic/leg_r',
-  'gothic/headphones', 'gothic/coffee',
-  'props/keyboard', 'props/coffee', 'props/book', 'props/headphones', 'props/orb',
+  'gothic/back_hair', 'gothic/torso', 'gothic/tail',
+  'gothic/upper_arm_l', 'gothic/upper_arm_r', 'gothic/forearm_l', 'gothic/forearm_r', 'gothic/leg_l', 'gothic/leg_r',
+  'gothic/coffee',
+  'props/keyboard', 'props/coffee', 'props/book', 'props/orb',
 ]);
 
 export const BONE_PIVOTS = Object.freeze({
@@ -18,13 +20,16 @@ export const BONE_PIVOTS = Object.freeze({
   legL: Object.freeze([96, 172]),
   legR: Object.freeze([124, 172]),
   torso: Object.freeze([110, 158]),
-  armL: Object.freeze([84, 122]),
-  armR: Object.freeze([136, 122]),
+  armL: Object.freeze([80, 119]),
+  forearmL: Object.freeze([74, 134]),
+  armR: Object.freeze([140, 119]),
+  forearmR: Object.freeze([146, 134]),
   head: Object.freeze([110, 116]),
 });
 
 const RIG_BONE_NAMES = Object.freeze([
-  'hips', 'backHair', 'tail', 'legL', 'legR', 'torso', 'armL', 'armR', 'head',
+  'hips', 'backHair', 'tail', 'legL', 'legR', 'torso',
+  'armL', 'forearmL', 'armR', 'forearmR', 'head',
 ]);
 
 const RIG_PROP_NAMES = Object.freeze([
@@ -41,7 +46,9 @@ function rigPoseBase() {
     legR: { x: 0, y: 0, r: 0, sx: 1, sy: 1 },
     torso: { x: 0, y: 0, r: 0, sx: 1, sy: 1 },
     armL: { x: 0, y: 0, r: 0, sx: 1, sy: 1 },
+    forearmL: { x: 0, y: 0, r: 0, sx: 1, sy: 1 },
     armR: { x: 0, y: 0, r: 0, sx: 1, sy: 1 },
+    forearmR: { x: 0, y: 0, r: 0, sx: 1, sy: 1 },
     head: { x: 0, y: 0, r: 0, sx: 1, sy: 1 },
   };
 }
@@ -52,7 +59,9 @@ const RIG_BONE_SPEEDS = Object.freeze({
   legR: 14,
   torso: 10.5,
   armL: 9.5,
+  forearmL: 8.5,
   armR: 9.5,
+  forearmR: 8.5,
   head: 8.0,
   backHair: 9.0,
   tail: 10.0,
@@ -111,8 +120,10 @@ export function evaluatePose(state, t = 0, ctx = {}) {
   b.head.y = breathLag * -0.9 + gazeY * 1.2;
   b.tail.r = rigHarmonic(t, 2.2, 1.15) * 10;
   b.backHair.r = rigHarmonic(t - 0.18, 1.35, 0.63) * 2.4;
-  b.armL.r = 3 + breathLag * 2.4;
-  b.armR.r = -3 - breathLag * 2.4;
+  b.armL.r = 2 + breathLag * 1.8;
+  b.forearmL.r = breathLag * 3.0;
+  b.armR.r = -2 - breathLag * 1.8;
+  b.forearmR.r = -breathLag * 3.0;
 
   if (dragging) {
     const pendulum = Math.max(-18, Math.min(18, -vx * facing * 0.045));
@@ -123,10 +134,12 @@ export function evaluatePose(state, t = 0, ctx = {}) {
     b.hips.sy = 1.03;
     b.torso.r = pendulum * 0.85 + Math.sin(t * 3.2) * 2.2;
     b.head.r = -b.torso.r * 0.45 + pendulum * 0.2;
-    b.armL.r = 28 + Math.sin(t * 6) * 7;
-    b.armL.y = -3;
-    b.armR.r = -28 - Math.sin(t * 6) * 7;
-    b.armR.y = -3;
+    b.armL.r = 20 + Math.sin(t * 6) * 5;
+    b.armL.y = -2;
+    b.forearmL.r = 12 + Math.sin(t * 6 - 0.5) * 8;
+    b.armR.r = -20 - Math.sin(t * 6) * 5;
+    b.armR.y = -2;
+    b.forearmR.r = -12 - Math.sin(t * 6 - 0.5) * 8;
     b.legL.r = 9 + kick * 10;
     b.legR.r = -9 - kick * 10;
     b.tail.r = pendulum * 0.9 + Math.sin(t * 7) * 12;
@@ -150,8 +163,10 @@ export function evaluatePose(state, t = 0, ctx = {}) {
     b.legL.y = -Math.max(0, c) * 5.5;
     b.legR.r = -s * 14;
     b.legR.y = -Math.max(0, -c) * 5.5;
-    b.armL.r = -s * 15 + 3;
-    b.armR.r = s * 15 - 3;
+    b.armL.r = -s * 10 + 2;
+    b.forearmL.r = -Math.sin(walkPhase - 0.45) * 12 - 6;
+    b.armR.r = s * 10 - 2;
+    b.forearmR.r = Math.sin(walkPhase - 0.45) * 12 + 6;
     b.tail.r = Math.sin(walkPhase - 0.7) * 13;
     b.backHair.r = -2.8 + Math.sin(walkPhase - 0.55) * 3.0;
     shadowScale = 1 - hop * 0.14;
@@ -162,10 +177,10 @@ export function evaluatePose(state, t = 0, ctx = {}) {
     b.hips.y = 2 + Math.sin(t * 4.2) * 0.7;
     b.torso.r = 2.0 + Math.sin(t * 2.8) * 0.9;
     b.head.r = rigHarmonic(t, 2.1, 1.3) * 1.8;
-    b.armL.r = -20 + tapL * 5.5;
-    b.armL.y = tapL * -1.2;
-    b.armR.r = 20 - tapR * 5.5;
-    b.armR.y = tapR * -1.2;
+    b.armL.r = -10;
+    b.forearmL.r = -22 + tapL * 7;
+    b.armR.r = 10;
+    b.forearmR.r = 22 - tapR * 7;
     b.tail.r = rigHarmonic(t, 3.8, 1.9) * 10;
     eyes = blink ? 'sleep' : 'normal';
     prop = 'typing';
@@ -173,10 +188,11 @@ export function evaluatePose(state, t = 0, ctx = {}) {
     const nod = rigHarmonic(t, 1.3, 0.55);
     b.head.r = 6.5 + nod * 2.2;
     b.torso.r = -1.6 + nod * 0.8;
-    b.armR.r = 46 + Math.sin(t * 1.8) * 2.5;
-    b.armR.y = -3.5;
-    b.armR.x = -2;
-    b.armL.r = -8;
+    b.armR.r = 22;
+    b.armR.y = -2;
+    b.forearmR.r = 32 + Math.sin(t * 1.8) * 3;
+    b.armL.r = -4;
+    b.forearmL.r = -10;
     b.tail.r = rigHarmonic(t, 1.5, 0.7) * 6;
     eyes = blink ? 'sleep' : 'normal';
     prop = 'thinking';
@@ -189,7 +205,9 @@ export function evaluatePose(state, t = 0, ctx = {}) {
     b.torso.sy = 1;
     b.head.r = glitch * 0.8;
     b.armL.r = 0;
+    b.forearmL.r = 0;
     b.armR.r = 0;
+    b.forearmR.r = 0;
     b.tail.r = 0;
     b.backHair.r = 0;
     eyes = 'blank';
@@ -199,8 +217,10 @@ export function evaluatePose(state, t = 0, ctx = {}) {
     b.hips.x = shift * 2.2;
     b.hips.y = Math.abs(shift) * 1.2;
     b.head.r = rigHarmonic(t - 0.2, 1.8, 0.85) * 4.5;
-    b.armL.r = -16 + shift * 2;
-    b.armR.r = 16 + shift * 2;
+    b.armL.r = -10 + shift * 2;
+    b.forearmL.r = -18 + shift * 2;
+    b.armR.r = 10 + shift * 2;
+    b.forearmR.r = 18 + shift * 2;
     b.tail.r = rigHarmonic(t, 2.8, 1.2) * 10;
     eyes = blink ? 'sleep' : 'normal';
     prop = 'waiting';
@@ -215,12 +235,12 @@ export function evaluatePose(state, t = 0, ctx = {}) {
     b.hips.sy = 1 - sq;
     b.torso.r = Math.sin(t * 5.1) * 3.0;
     b.head.r = Math.sin(t * 5.1 - 0.3) * -2.8;
-    b.armL.r = 56 + air * 10 + Math.sin(t * 9.5) * 8;
-    b.armL.y = -5;
-    b.armL.x = 2;
-    b.armR.r = -56 - air * 10 - Math.sin(t * 9.5) * 8;
-    b.armR.y = -5;
-    b.armR.x = -2;
+    b.armL.r = 44 + air * 8;
+    b.armL.y = -4;
+    b.forearmL.r = 20 + Math.sin(t * 9.5) * 14;
+    b.armR.r = -44 - air * 8;
+    b.armR.y = -4;
+    b.forearmR.r = -20 - Math.sin(t * 9.5) * 14;
     b.legL.r = air * 9;
     b.legR.r = -air * 9;
     b.tail.r = Math.sin(t * 8.2) * 16;
@@ -235,10 +255,12 @@ export function evaluatePose(state, t = 0, ctx = {}) {
     b.hips.sy = 0.97;
     b.torso.r = tremor * 0.75;
     b.head.r = -tremor * 0.5;
-    b.armL.r = 28 + tremor * 1.8;
-    b.armL.y = -2.5;
-    b.armR.r = -28 + tremor * 1.8;
-    b.armR.y = -2.5;
+    b.armL.r = 22 + tremor * 1.5;
+    b.armL.y = -2;
+    b.forearmL.r = -24 + tremor * 2;
+    b.armR.r = -22 + tremor * 1.5;
+    b.armR.y = -2;
+    b.forearmR.r = 24 + tremor * 2;
     b.tail.r = tremor * 3.5;
     eyes = 'panic';
     prop = 'error';
@@ -254,8 +276,10 @@ export function evaluatePose(state, t = 0, ctx = {}) {
     b.legL.y = -2;
     b.legR.r = -16;
     b.legR.y = -2;
-    b.armL.r = -6;
-    b.armR.r = 6;
+    b.armL.r = -4;
+    b.forearmL.r = -8;
+    b.armR.r = 4;
+    b.forearmR.r = 8;
     b.tail.r = Math.sin(t * 0.85) * 4.5;
     shadowScale = 1.08;
     eyes = 'sleep';
@@ -267,10 +291,11 @@ export function evaluatePose(state, t = 0, ctx = {}) {
     b.hips.y = Math.abs(bounce) * -2.6;
     b.torso.r = -2.2 + bounce * 1.2;
     b.head.r = -4.5 + Math.sin(t * 3.6 - 0.3) * 2.2;
-    b.armR.r = -62 + wave * 15;
-    b.armR.y = -5.5;
-    b.armR.x = -2.5;
-    b.armL.r = 6 + bounce * 2;
+    b.armR.r = -46 + wave * 5;
+    b.armR.y = -4;
+    b.forearmR.r = -24 + wave * 22;
+    b.armL.r = 4 + bounce * 1.5;
+    b.forearmL.r = -6;
     b.tail.r = Math.sin(t * 5.2) * 14;
     eyes = 'happy';
     prop = 'waving';
@@ -284,10 +309,10 @@ export function evaluatePose(state, t = 0, ctx = {}) {
     b.hips.y = breath * 1.2;
     b.torso.r = sway * 1.2 - raise * 1.4;
     b.head.r = sway * 1.8 - raise * 3.2;
-    b.armL.r = -22 - raise * 8;
-    b.armL.y = -raise * 3.5;
-    b.armR.r = 22 + raise * 8;
-    b.armR.y = -raise * 3.5;
+    b.armL.r = -12 - raise * 4;
+    b.forearmL.r = -20 - raise * 10;
+    b.armR.r = 12 + raise * 4;
+    b.forearmR.r = 20 + raise * 10;
     b.tail.r = rigHarmonic(t, 1.8, 0.9) * 8;
     eyes = raise > 0.65 ? 'happy' : (blink ? 'sleep' : 'normal');
     prop = 'coffee';
@@ -299,13 +324,14 @@ export function evaluatePose(state, t = 0, ctx = {}) {
     b.torso.r = 1.2 + rigHarmonic(t, 0.9, 0.4) * 0.9;
     b.head.r = 2.4 + turn * 4.0 + rigHarmonic(t, 1.1, 0.5) * 1.5;
     b.head.y = 1.2 + turn * 1.2;
-    b.armL.r = -20 - turn * 3;
-    b.armR.r = 20 + turn * 3;
+    b.armL.r = -12;
+    b.forearmL.r = -22 - turn * 4;
+    b.armR.r = 12;
+    b.forearmR.r = 22 + turn * 4;
     b.tail.r = rigHarmonic(t, 1.2, 0.6) * 5.5;
     eyes = blink ? 'sleep' : 'normal';
     prop = 'reading';
   } else if (state === 'music') {
-    const p = (t * 1.65) % 1;
     const beat = Math.sin(t * 5.18);
     const bounce = Math.abs(beat);
     const sq = Math.pow(1 - bounce, 2) * 0.045;
@@ -315,11 +341,13 @@ export function evaluatePose(state, t = 0, ctx = {}) {
     b.hips.sy = 1 - sq;
     b.torso.r = beat * 3.8;
     b.head.r = Math.sin(t * 5.18 - 0.35) * -4.8;
-    b.armL.r = 8 + beat * 12;
-    b.armR.r = -8 + beat * 12;
+    b.armL.r = 10 + beat * 8;
+    b.forearmL.r = -18 + beat * 14;
+    b.armR.r = -10 + beat * 8;
+    b.forearmR.r = 18 + beat * 14;
     b.tail.r = Math.sin(t * 5.18 - 0.65) * 13;
     b.backHair.r = Math.sin(t * 5.18 - 0.45) * 3.2;
-    shadowScale = 1 - bounce * 0.09 + p * 0;
+    shadowScale = 1 - bounce * 0.09;
     eyes = 'happy';
     prop = 'music';
   } else if (state === 'stretching') {
@@ -333,12 +361,12 @@ export function evaluatePose(state, t = 0, ctx = {}) {
     b.torso.sx = 1 - reach * 0.025;
     b.torso.r = rigHarmonic(t, 1.4, 0.7) * 1.8 * reach;
     b.head.r = -3.8 * reach;
-    b.armL.r = 56 * reach + 4;
-    b.armL.y = -5.5 * reach;
-    b.armL.x = 2 * reach;
-    b.armR.r = -56 * reach - 4;
-    b.armR.y = -5.5 * reach;
-    b.armR.x = -2 * reach;
+    b.armL.r = 46 * reach + 2;
+    b.armL.y = -4 * reach;
+    b.forearmL.r = 18 * reach;
+    b.armR.r = -46 * reach - 2;
+    b.armR.y = -4 * reach;
+    b.forearmR.r = -18 * reach;
     b.tail.r = -8 + reach * 16;
     eyes = reach > 0.3 ? 'happy' : 'normal';
   } else if (state === 'playing') {
@@ -347,10 +375,10 @@ export function evaluatePose(state, t = 0, ctx = {}) {
     b.hips.x = juggle * 1.8;
     b.torso.r = juggle * 2.6;
     b.head.r = -juggle * 3.8;
-    b.armL.r = Math.max(0, juggle) * 34 + 4;
-    b.armL.y = -Math.max(0, juggle) * 2.5;
-    b.armR.r = -Math.max(0, -juggle) * 34 - 4;
-    b.armR.y = -Math.max(0, -juggle) * 2.5;
+    b.armL.r = Math.max(0, juggle) * 22 + 2;
+    b.forearmL.r = Math.max(0, juggle) * 18 - 8;
+    b.armR.r = -Math.max(0, -juggle) * 22 - 2;
+    b.forearmR.r = -Math.max(0, -juggle) * 18 + 8;
     b.tail.r = Math.sin(t * 5.6) * 13;
     eyes = blink ? 'sleep' : 'happy';
     prop = 'playing';
@@ -381,15 +409,20 @@ function buildRigMarkup() {
       </g>
       <g data-bone="torso">
         <g data-bone="armL">
-          <image data-part="arm_l" x="52" y="116" width="38" height="48" preserveAspectRatio="xMidYMid meet"/>
+          <g data-bone="forearmL">
+            <image data-part="forearm_l" x="54" y="114" width="36" height="46" preserveAspectRatio="xMidYMid meet"/>
+          </g>
+          <image data-part="upper_arm_l" x="54" y="114" width="36" height="46" preserveAspectRatio="xMidYMid meet"/>
         </g>
         <g data-bone="armR">
-          <image data-part="arm_r" x="130" y="116" width="38" height="48" preserveAspectRatio="xMidYMid meet"/>
+          <g data-bone="forearmR">
+            <image data-part="forearm_r" x="130" y="114" width="36" height="46" preserveAspectRatio="xMidYMid meet"/>
+          </g>
+          <image data-part="upper_arm_r" x="130" y="114" width="36" height="46" preserveAspectRatio="xMidYMid meet"/>
         </g>
         <image data-part="torso" x="58" y="108" width="104" height="96" preserveAspectRatio="xMidYMid meet"/>
         <g data-bone="head">
           <image data-part="head" x="40" y="12" width="140" height="122" preserveAspectRatio="xMidYMid meet"/>
-          <image data-prop-group="music" data-part="headphones" x="48" y="24" width="124" height="102" preserveAspectRatio="xMidYMid meet"/>
         </g>
       </g>
     </g>
@@ -406,8 +439,9 @@ function buildRigMarkup() {
       <image data-part="book" x="68" y="140" width="84" height="50" preserveAspectRatio="xMidYMid meet"/>
     </g>
     <g data-prop-group="music">
-      <text class="vp-float" x="26" y="54" font-size="22" font-weight="800" fill="var(--emote-a, #7ec8ff)">♪</text>
-      <text class="vp-float-b" x="176" y="42" font-size="20" font-weight="800" fill="var(--emote-b, #a6d4ff)">♫</text>
+      <text class="vp-float" x="24" y="58" font-size="22" font-weight="800" fill="var(--emote-a, #7ec8ff)">♪</text>
+      <text class="vp-float-b" x="174" y="42" font-size="21" font-weight="800" fill="var(--emote-b, #a6d4ff)">♫</text>
+      <text class="vp-pulse" x="164" y="88" font-size="16" font-weight="800" fill="var(--emote-a, #7ec8ff)">♬</text>
     </g>
     <g data-prop-group="playing">
       <image class="vp-float" data-part="orb" x="154" y="102" width="50" height="34" preserveAspectRatio="xMidYMid meet"/>
@@ -513,11 +547,12 @@ export class PetRig {
     this.setImage('back_hair', `${id}/back_hair`);
     this.setImage('tail', `${id}/tail`);
     this.setImage('torso', `${id}/torso`);
-    this.setImage('arm_l', `${id}/arm_l`);
-    this.setImage('arm_r', `${id}/arm_r`);
+    this.setImage('upper_arm_l', `${id}/upper_arm_l`);
+    this.setImage('upper_arm_r', `${id}/upper_arm_r`);
+    this.setImage('forearm_l', `${id}/forearm_l`);
+    this.setImage('forearm_r', `${id}/forearm_r`);
     this.setImage('leg_l', `${id}/leg_l`);
     this.setImage('leg_r', `${id}/leg_r`);
-    this.setImage('headphones', id === 'gothic' ? 'gothic/headphones' : 'props/headphones');
     this.setImage('coffee', id === 'gothic' ? 'gothic/coffee' : 'props/coffee');
     this.lastEyes = '';
     this.applyHead(this.lastRequestedEyes || 'normal');
