@@ -1,5 +1,5 @@
 /** Clothing skin registry (palette CSS variables + swatch preview). */
-export const SKIN_IDS = Object.freeze(['maid', 'gothic']);
+export const SKIN_IDS = Object.freeze(['maid', 'gothic', 'webp']);
 
 export const SKINS = Object.freeze({
   maid: Object.freeze({
@@ -48,6 +48,31 @@ export const SKINS = Object.freeze({
       '--prop-glow': '#c8ccd8',
       '--badge-bg': '#525666',
       '--ink-line': '#07070a',
+    }),
+  }),
+  webp: Object.freeze({
+    id: 'webp',
+    mode: 'webp',
+    labelKey: 'skin.webp',
+    swatches: Object.freeze(['#2e54b0', '#7fd4ff', '#ffffff']),
+    palette: Object.freeze({
+      '--dress-1': '#2b3668',
+      '--dress-2': '#171d38',
+      '--dress-hi': '#3d4d8f',
+      '--trim': '#e6c87a',
+      '--lace': '#ffffff',
+      '--apron': '#f7faff',
+      '--apron-shade': '#dbe7ff',
+      '--ribbon': '#6ea8f5',
+      '--ribbon-dark': '#3b6fc2',
+      '--sock': '#f7faff',
+      '--shoe': '#1e274a',
+      '--shoe-hi': '#4a5a96',
+      '--prop-1': '#f4f8ff',
+      '--prop-2': '#6ea8f5',
+      '--prop-glow': '#a6d4ff',
+      '--badge-bg': '#2e6de0',
+      '--ink-line': '#181e36',
     }),
   }),
 });

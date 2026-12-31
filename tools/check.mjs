@@ -25,7 +25,7 @@ assert.equal(cleanPreferences({ scale: 0.1 }).scale, 0.5);
 assert.equal(cleanPreferences({ scale: 5.0 }).scale, 2.0);
 
 // 2. Skins + i18n completeness across en, ru, zh
-assert.deepEqual([...SKIN_IDS], ['maid', 'gothic']);
+assert.deepEqual([...SKIN_IDS], ['maid', 'gothic', 'webp']);
 for (const id of SKIN_IDS) {
   assert.ok(SKINS[id].swatches.length === 3);
   for (const lang of ['en', 'ru', 'zh']) {
@@ -111,13 +111,17 @@ assert.equal(previewExports.STATES.length, 16);
 const patPose = evaluatePose('petting', 0.2);
 assert.equal(patPose.eyes, 'happy');
 assert.equal(patPose.prop, 'petting');
-assert.deepEqual([...previewExports.SKIN_IDS], ['maid', 'gothic']);
+assert.deepEqual([...previewExports.SKIN_IDS], ['maid', 'gothic', 'webp']);
 assert.equal(typeof previewExports.PetRig, 'function');
 assert.equal(typeof previewExports.VPetWidget, 'function');
 assert.equal(previewExports.RIG_ASSET_KEYS.length, 35);
 for (const key of previewExports.RIG_ASSET_KEYS) {
   const uri = previewExports.RIG_ASSETS[key];
   assert.ok(typeof uri === 'string' && uri.startsWith('data:image/webp;base64,'), `invalid rig asset: ${key}`);
+}
+for (const name of ['idle', 'typing', 'thinking', 'freezing', 'coffee', 'waiting', 'celebrate', 'error', 'sleeping', 'waving']) {
+  const uri = previewExports.SPRITE_ASSETS[name];
+  assert.ok(typeof uri === 'string' && uri.startsWith('data:image/webp;base64,'), `invalid sprite asset: ${name}`);
 }
 for (const hex of previewExports.SKINS.gothic.swatches) {
   const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);

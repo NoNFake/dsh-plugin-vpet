@@ -10,6 +10,11 @@
 .pet-button{all:unset;box-sizing:border-box;display:flex;align-items:flex-end;justify-content:center;width:100%;height:100%;padding:2px;cursor:grab;touch-action:none;pointer-events:auto;-webkit-app-region:no-drag;border-radius:24px;position:relative}
 .pet-button:active{cursor:grabbing}.pet-button:focus-visible{outline:2px dashed var(--accent);outline-offset:2px}
 .pet-art{display:block;position:relative;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 6px 12px #1c2d5838)}
+.pet-sprite{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;pointer-events:none;-webkit-user-drag:none;filter:drop-shadow(0 6px 12px #1c2d5838)}
+:host([data-skin=webp]) .pet[data-state=idle] .pet-sprite,:host([data-skin=webp]) .pet[data-state=coffee] .pet-sprite{animation:vp-float 3.6s ease-in-out infinite}
+:host([data-skin=webp]) .pet[data-state=walking] .pet-sprite{animation:vp-float .55s ease-in-out infinite}
+:host([data-skin=webp]) .pet[data-state=celebrate] .pet-sprite{animation:vp-float .9s ease-in-out infinite}
+:host([data-skin=webp]) .pet[data-dragging=true] .pet-sprite{animation:none;rotate:-3deg}
 .vpet-svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
 .vpet-svg [data-prop-group]{display:none}
 .vpet-svg[data-prop=typing] [data-prop-group=typing],
@@ -47,6 +52,7 @@
 .setting-block{margin:6px 0 10px;padding-bottom:10px;border-bottom:.5px solid var(--divider)}
 .setting-title{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
 .skin-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.skin-option:last-child:nth-child(odd){grid-column:1 / -1}
 .skin-option{display:flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid var(--border);border-radius:10px;background:var(--tint);color:var(--ink);font-size:12px;font-weight:550;transition:border-color .15s,background .15s}
 .skin-option:hover{border-color:var(--accent)}
 .skin-option[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}

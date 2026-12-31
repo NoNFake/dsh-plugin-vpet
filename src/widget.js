@@ -4,11 +4,21 @@ import { PetRig } from './rig.js';
 import { normalizeLanguage, translate } from './i18n.js';
 import { bubbleLayout } from './bubble-layout.js';
 
-/** Framework-independent Shadow DOM widget driving the articulated SVG PetRig. */
+const SPRITE_FALLBACK = Object.freeze({
+  walking: 'idle',
+  reading: 'thinking',
+  music: 'waving',
+  stretching: 'idle',
+  playing: 'celebrate',
+  petting: 'waving',
+});
+
+/** Framework-independent Shadow DOM widget driving the articulated SVG PetRig or classic WebP sprites. */
 export class VPetWidget {
-  constructor(host, { assets, css, storage, language = 'en', now = () => Date.now(), onView = () => {}, onScopeChange = () => {} } = {}) {
+  constructor(host, { assets, sprites, css, storage, language = 'en', now = () => Date.now(), onView = () => {}, onScopeChange = () => {} } = {}) {
     this.host = host;
     this.assets = assets;
+    this.sprites = sprites || {};
     this.language = normalizeLanguage(language);
     this.originalLang = host.getAttribute('lang');
     this.now = now;
@@ -54,6 +64,7 @@ export class VPetWidget {
         <div class="bubble" aria-hidden="true"><span class="bubble-message"></span></div>
         <button type="button" class="pet-button" aria-label="Whale-Maid VPet" aria-keyshortcuts="Enter Space ArrowUp ArrowDown ArrowLeft ArrowRight">
           <span class="pet-art"></span>
+          <img class="pet-sprite" alt="" draggable="false" hidden />
           <span class="working-badge" hidden></span>
         </button>
       </div>
@@ -76,6 +87,7 @@ export class VPetWidget {
     this.pet = this.root.querySelector('.pet');
     this.button = this.root.querySelector('.pet-button');
     this.art = this.root.querySelector('.pet-art');
+    this.spriteImg = this.root.querySelector('.pet-sprite');
     this.badge = this.root.querySelector('.working-badge');
     this.scope = this.root.querySelector('#vpet-scope');
     this.bubble = this.root.querySelector('.bubble');
@@ -237,13 +249,29 @@ export class VPetWidget {
     this.machine.autonomy = this.preferences.autonomy;
     this.host.dataset.motion = String(this.preferences.motion);
     this.host.dataset.skin = this.preferences.skin;
-    this.rig.setSkin(this.preferences.skin);
+    const isWebp = this.isWebpSkin();
+    this.art.hidden = isWebp;
+    this.spriteImg.hidden = !isWebp;
+    if (!isWebp) this.rig.setSkin(this.preferences.skin);
+    else this.paintSprite(this.currentView.state);
     for (const btn of this.skinButtons) {
       btn.setAttribute('aria-pressed', String(btn.dataset.skin === this.preferences.skin));
     }
     this.pet.hidden = this.preferences.hidden; this.restore.hidden = !this.preferences.hidden;
     if (this.preferences.hidden) this.closePanel(false);
     this.visibility(); this.reposition(); this.syncLoop();
+  }
+  isWebpSkin() {
+    return this.preferences.skin === 'webp';
+  }
+  paintSprite(state) {
+    const key = this.sprites[state] ? state : (SPRITE_FALLBACK[state] || 'idle');
+    const src = this.sprites[key] || this.sprites.idle;
+    if (src && this.spriteImg.dataset.spriteKey !== key) {
+      this.spriteImg.dataset.spriteKey = key;
+      this.spriteImg.src = src;
+    }
+    this.spriteImg.style.transform = this.facing === -1 ? 'scaleX(-1)' : '';
   }
   reposition() {
     const size = 168 * this.preferences.scale;
@@ -406,10 +434,14 @@ export class VPetWidget {
         this.prevPos = { x: this.position.x, y: this.position.y };
       }
       const { gazeX, gazeY } = this.gaze();
-      this.rig.step(this.currentView.state, dt, {
-        dragging: Boolean(this.drag), facing: this.facing, walkPhase: this.walkPhase,
-        gazeX, gazeY, vx: this.velX, vy: this.velY,
-      });
+      if (this.isWebpSkin()) {
+        this.paintSprite(this.currentView.state);
+      } else {
+        this.rig.step(this.currentView.state, dt, {
+          dragging: Boolean(this.drag), facing: this.facing, walkPhase: this.walkPhase,
+          gazeX, gazeY, vx: this.velX, vy: this.velY,
+        });
+      }
       this.rafId = requestAnimationFrame(tick);
     };
     this.rafId = requestAnimationFrame(tick);
@@ -435,7 +467,9 @@ export class VPetWidget {
     this.positionBubble();
     const status = count > 0 ? `${message} ${translate(this.language, count === 1 ? 'pet.workingCountOne' : 'pet.workingCount', { count })}` : message;
     this.button.setAttribute('aria-label', translate(this.language, 'pet.aria', { status }));
-    if (!this.preferences.motion || this.reducedMotion) {
+    if (this.isWebpSkin()) {
+      this.paintSprite(view.state);
+    } else if (!this.preferences.motion || this.reducedMotion) {
       this.rig.snap(view.state, { dragging: Boolean(this.drag), facing: this.facing, walkPhase: this.walkPhase, ...this.gaze() });
     }
     this.onView(view);
