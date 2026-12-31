@@ -21,9 +21,9 @@ export const BONE_PIVOTS = Object.freeze({
   legR: Object.freeze([124, 172]),
   torso: Object.freeze([110, 158]),
   armL: Object.freeze([88, 128]),
-  forearmL: Object.freeze([81, 139]),
+  forearmL: Object.freeze([82, 142]),
   armR: Object.freeze([132, 128]),
-  forearmR: Object.freeze([139, 139]),
+  forearmR: Object.freeze([137, 142]),
   head: Object.freeze([110, 116]),
 });
 
@@ -32,18 +32,18 @@ const ARM_LAYOUT = Object.freeze({
     armLX: 65, armRX: 121, y: 122, w: 34, h: 42,
     pivots: Object.freeze({
       armL: Object.freeze([88, 128]),
-      forearmL: Object.freeze([81, 139]),
+      forearmL: Object.freeze([82, 142]),
       armR: Object.freeze([132, 128]),
-      forearmR: Object.freeze([139, 139]),
+      forearmR: Object.freeze([137, 142]),
     }),
   }),
   gothic: Object.freeze({
     armLX: 71, armRX: 115, y: 122, w: 34, h: 42,
     pivots: Object.freeze({
       armL: Object.freeze([92, 128]),
-      forearmL: Object.freeze([87, 139]),
-      armR: Object.freeze([128, 128]),
-      forearmR: Object.freeze([133, 139]),
+      forearmL: Object.freeze([88, 136]),
+      armR: Object.freeze([127, 128]),
+      forearmR: Object.freeze([132, 136]),
     }),
   }),
 });
@@ -156,10 +156,10 @@ export function evaluatePose(state, t = 0, ctx = {}) {
     b.torso.r = pendulum * 0.85 + Math.sin(t * 3.2) * 2.2;
     b.head.r = -b.torso.r * 0.45 + pendulum * 0.2;
     b.armL.r = 20 + Math.sin(t * 6) * 5;
-    b.armL.y = -2;
+    b.armL.y = -1;
     b.forearmL.r = 12 + Math.sin(t * 6 - 0.5) * 8;
     b.armR.r = -20 - Math.sin(t * 6) * 5;
-    b.armR.y = -2;
+    b.armR.y = -1;
     b.forearmR.r = -12 - Math.sin(t * 6 - 0.5) * 8;
     b.legL.r = 9 + kick * 10;
     b.legR.r = -9 - kick * 10;
@@ -259,10 +259,10 @@ export function evaluatePose(state, t = 0, ctx = {}) {
     b.torso.r = Math.sin(t * 5.1) * 3.0;
     b.head.r = Math.sin(t * 5.1 - 0.3) * -2.8;
     b.armL.r = 38 + air * 8;
-    b.armL.y = -4;
+    b.armL.y = -1.5;
     b.forearmL.r = 24 + Math.sin(t * 9.5) * 14;
     b.armR.r = -38 - air * 8;
-    b.armR.y = -4;
+    b.armR.y = -1.5;
     b.forearmR.r = -24 - Math.sin(t * 9.5) * 14;
     b.legL.r = air * 9;
     b.legR.r = -air * 9;
@@ -279,10 +279,10 @@ export function evaluatePose(state, t = 0, ctx = {}) {
     b.torso.r = tremor * 0.75;
     b.head.r = -tremor * 0.5;
     b.armL.r = 22 + tremor * 1.5;
-    b.armL.y = -2;
+    b.armL.y = -1;
     b.forearmL.r = -24 + tremor * 2;
     b.armR.r = -22 + tremor * 1.5;
-    b.armR.y = -2;
+    b.armR.y = -1;
     b.forearmR.r = 24 + tremor * 2;
     b.tail.r = tremor * 3.5;
     eyes = 'panic';
@@ -325,10 +325,10 @@ export function evaluatePose(state, t = 0, ctx = {}) {
     b.hips.y = Math.abs(bounce) * -2.6;
     b.torso.r = -2.2 + bounce * 1.2;
     b.head.r = -4.5 + Math.sin(t * 3.6 - 0.3) * 2.2;
-    b.armR.r = -38 + wave * 4;
-    b.armR.y = -3;
-    b.forearmR.r = -32 + wave * 24;
-    b.forearmR.sy = 0.95 + Math.cos(t * 7.2) * 0.04;
+    b.armR.r = -42 + wave * 5;
+    b.armR.y = -1;
+    b.forearmR.r = -26 + wave * 18;
+    b.forearmR.sy = 0.97 + Math.cos(t * 7.2) * 0.02;
     b.armL.r = 4 + bounce * 1.5;
     b.forearmL.r = -6;
     b.tail.r = Math.sin(t * 5.2) * 14;
@@ -397,10 +397,10 @@ export function evaluatePose(state, t = 0, ctx = {}) {
     b.torso.r = rigHarmonic(t, 1.4, 0.7) * 1.8 * reach;
     b.head.r = -3.8 * reach;
     b.armL.r = 46 * reach + 2;
-    b.armL.y = -4 * reach;
+    b.armL.y = -1.5 * reach;
     b.forearmL.r = 18 * reach;
     b.armR.r = -46 * reach - 2;
-    b.armR.y = -4 * reach;
+    b.armR.y = -1.5 * reach;
     b.forearmR.r = -18 * reach;
     b.tail.r = -8 + reach * 16;
     eyes = reach > 0.3 ? 'happy' : 'normal';

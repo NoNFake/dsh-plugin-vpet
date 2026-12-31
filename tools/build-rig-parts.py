@@ -225,14 +225,18 @@ def split_arm_at_elbow(arm_img: Image.Image, side: str) -> tuple[Image.Image, Im
     # forearm: keep strictly skin forearm + outline + all fingers
     fore_arr = arr.copy()
     fore_arr[..., 3] = np.where(forearm_mask, fore_arr[..., 3], 0)
-    # Add tiny 4px skin-colored cap tucked up into the cuff so elbow bends never show a gap
-    cap_y0 = max(0, skin_top - 4)
-    cap_w = max(5, round(w * 0.12))
-    cap_x0 = max(0, round(elbow_x - cap_w / 2))
-    cap_x1 = min(w, round(elbow_x + cap_w / 2))
+    # Add rounded 9px skin-colored elbow cap tucked up into the cuff so ±60deg bends never detach
+    cap_y0 = max(0, skin_top - 9)
+    cap_w = max(8, round(w * 0.16))
     cap_color = np.median(arr[skin_px & (yy <= skin_top + 6)], axis=0)
-    fore_arr[cap_y0:skin_top + 1, cap_x0:cap_x1] = [cap_color[0], cap_color[1], cap_color[2], 255]
-    fore_raw = Image.fromarray(np.clip(fore_arr, 0, 255).astype(np.uint8), mode="RGBA")
+    cap_layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(cap_layer).ellipse(
+        (elbow_x - cap_w / 2, cap_y0, elbow_x + cap_w / 2, skin_top + 4),
+        fill=(int(cap_color[0]), int(cap_color[1]), int(cap_color[2]), 255),
+    )
+    fore_img = Image.fromarray(np.clip(fore_arr, 0, 255).astype(np.uint8), mode="RGBA")
+    cap_layer.alpha_composite(fore_img)
+    fore_raw = cap_layer
 
     # Place onto spacious 100x124 canvas: shoulder top ALWAYS at y=14, elbow X aligned
     target_ex = 48.0 if side == "l" else 52.0
