@@ -160,7 +160,7 @@ window.__ModuleLoader__ = { load: mod => { window.__VPET_PREVIEW__ = mod.factory
 <script src="../lib/client.js"></script>
 <script>
 const api = window.__VPET_PREVIEW__;
-const { VPetWidget, PetRig, RIG_ASSETS, SKINS, SKIN_IDS, STATES, AUTONOMOUS_STATES, translate, CSS } = api;
+const { VPetWidget, PetRig, RIG_ASSETS, SPRITE_ASSETS, SKINS, SKIN_IDS, STATES, AUTONOMOUS_STATES, translate, CSS } = api;
 
 // Inject rig CSS rules for the preview gallery cards
 const rigStyle = document.createElement('style');
@@ -168,13 +168,25 @@ rigStyle.textContent = CSS.replace(/:host/g, '.preview-noop');
 document.head.append(rigStyle);
 
 const liveHost = document.getElementById('liveHost');
-const widget = new VPetWidget(liveHost, { assets: RIG_ASSETS, css: CSS, language: 'ru' });
+const widget = new VPetWidget(liveHost, { assets: RIG_ASSETS, sprites: SPRITE_ASSETS, css: CSS, language: 'ru' });
+const SPRITE_MAP = { walking: 'idle', reading: 'thinking', music: 'waving', stretching: 'idle', playing: 'celebrate', petting: 'waving' };
 let forcedState = null;
 let autoOn = true;
 
 function applyPreviewSkin(skinId) {
   document.body.dataset.skin = skinId;
-  for (const r of cardRigs) r.setSkin(skinId);
+  const isWebp = skinId === 'webp';
+  for (const item of cardEls) {
+    if (isWebp) {
+      item.rigEl.hidden = true;
+      item.imgEl.hidden = false;
+      item.imgEl.src = SPRITE_ASSETS[SPRITE_ASSETS[item.id] ? item.id : (SPRITE_MAP[item.id] || 'idle')];
+    } else {
+      item.imgEl.hidden = true;
+      item.rigEl.hidden = false;
+      item.rig.setSkin(skinId);
+    }
+  }
   for (const btn of document.querySelectorAll('[data-skin-btn]')) {
     btn.classList.toggle('active', btn.dataset.skinBtn === skinId);
   }
@@ -228,17 +240,20 @@ for (const id of STATES) {
   stage.className = 'stage';
   const slot = document.createElement('div');
   slot.className = 'rig-slot';
-  stage.append(slot);
+  const img = document.createElement('img');
+  img.style.cssText = 'width:100%;height:100%;object-fit:contain;pointer-events:none;';
+  img.hidden = true;
+  stage.append(slot, img);
   const meta = document.createElement('div');
   meta.className = 'meta';
   meta.innerHTML = `
     <div class="meta-top"><span class="name">${id}</span><span class="tag">${HOOK_LABELS[id] || ''}</span></div>
     <div class="desc">${translate('ru', 'state.' + id)}</div>`;
   card.append(stage, meta);
-  const rig = new PetRig(slot, { assets: RIG_ASSETS, skin: widget.preferences.skin });
+  const rig = new PetRig(slot, { assets: RIG_ASSETS, skin: widget.preferences.skin === 'webp' ? 'maid' : widget.preferences.skin });
   rig.snap(id);
   cardRigs.push(rig);
-  cardEls.push({ id, card, rig });
+  cardEls.push({ id, card, rig, rigEl: slot, imgEl: img });
   card.addEventListener('click', () => {
     forcedState = id;
     for (const el of cardEls) el.card.classList.toggle('active', el.id === id);
@@ -297,13 +312,18 @@ setInterval(() => {
   syncScaleUI();
 }, 250);
 
+// Apply initial skin to cards (supports classic webp if restored from localStorage)
+applyPreviewSkin(widget.preferences.skin);
+
 // Animate all preview cards smoothly on one shared rAF loop
 let lastTs = performance.now();
 function animateCards(ts) {
   const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
   lastTs = ts;
-  for (const item of cardEls) {
-    item.rig.step(item.id, dt, { walkPhase: item.rig.time * 7.6 });
+  if (document.body.dataset.skin !== 'webp') {
+    for (const item of cardEls) {
+      item.rig.step(item.id, dt, { walkPhase: item.rig.time * 7.6 });
+    }
   }
   requestAnimationFrame(animateCards);
 }

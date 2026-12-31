@@ -53,7 +53,7 @@ export function connectVPetState(ctx, widget, getProjection, observeEvents = obs
   };
 }
 
-export function createPlugin(require, assets, css) {
+export function createPlugin(require, assets, sprites, css) {
   const React = require('react');
   const h = React.createElement;
   return {
@@ -66,7 +66,7 @@ export function createPlugin(require, assets, css) {
         changeScope.current = onScopeChange;
         React.useEffect(() => {
           const instance = new VPetWidget(element.current, {
-            assets, css,
+            assets, sprites, css,
             language: readDshLanguage(ctx.locale),
             onScopeChange: scope => changeScope.current(scope),
           });
