@@ -5,14 +5,14 @@ description: Conventions for the Live2D-style 2D cutout WebP skeletal model, pos
 
 # Skeletal Rig
 
-Live2D-style 2D cutout skeletal puppet (`viewBox="0 0 220 240"`) using 24 aligned transparent WebP artwork parts (`assets/rig/`, ~132 KiB total) mounted on a hierarchical bone tree with smooth exponential damping in `requestAnimationFrame`. Matches the original chibi whale-maid art style from `docs/images/vpet-states.png` without primitive geometric SVG shapes.
+Live2D-style 2D cutout skeletal puppet (`viewBox="0 0 220 240"`) using 33 aligned transparent WebP artwork parts (`assets/rig/`, ~214 KiB total) mounted on a hierarchical bone tree with smooth exponential damping in `requestAnimationFrame`. Matches the original chibi whale-maid art style (`maid`) and includes a **full-dark monochrome Gothic** skin (`gothic`: zero red, jet-black hair & tail, winged black eyeliner, black lips).
 
 ## Asset Layout (`assets/rig/`)
 
-- `shared/`: `back_hair.webp`, `tail.webp` (reused across all skins).
-- `maid/` & `gothic/`: `head.webp`, `torso.webp`, `arm_l.webp`, `arm_r.webp`, `leg_l.webp`, `leg_r.webp`.
-- `expr/`: feathered lower-face expression patches (`happy`, `sleep`, `star`, `panic`, `blank`) overlaid on the `head` bone — shared across both skins because both heads share identical face framing.
-- `props/`: `keyboard`, `coffee`, `book`, `headphones`, `orb`.
+- `maid/` (13 files): `head`, `head_happy`, `head_sleep`, `head_star`, `head_panic`, `head_blank`, `back_hair`, `tail`, `torso` (outer sleeves trimmed so separate arms never double up), `arm_l`, `arm_r`, `leg_l`, `leg_r`.
+- `gothic/` (15 files): full-dark monochrome counterparts including `head*`, `back_hair`, `tail`, sleeveless corset `torso`, `arm_l`, `arm_r`, `leg_l`, `leg_r`, `headphones`, `coffee`.
+- `props/` (5 files): `keyboard`, `coffee`, `book`, `headphones`, `orb`.
+- **Full-head expression swapping (zero seam):** Replaced partial face-patch overlays (`assets/rig/expr/`) with full normalized `200×174` head WebPs per expression (`align_bottom=True`). Blinking and expression transitions have 0px jitter and zero temple shadow/seam.
 - Generated/sliced offline by `tools/build-rig-parts.py` using chroma-key `greenness = g - max(r, b)` (smooth ramp `28..95`, despill clamp `g <= max(r, b) + 10` where `greenness > 10`).
 
 ## Bone Tree & Pivot Invariants
@@ -26,9 +26,10 @@ Live2D-style 2D cutout skeletal puppet (`viewBox="0 0 220 240"`) using 24 aligne
 - `evaluatePose(state, t, ctx)` must remain pure and return finite numbers for every bone property (`x`, `y`, `r`, `sx`, `sy`) and `shadowScale` across all 15 states plus `dragging: true`.
 - Keep `walking` stride alternating between `legL` and `legR` with opposite `armL`/`armR` swing.
 - Respect `motion === false` and `prefers-reduced-motion: reduce` by stopping the `rAF` loop and calling `rig.snap()`.
+- **Visual QA rule:** Always verify `preview/index.html` in a real browser across BOTH skins and all 15 cards after modifying part coordinates or layering.
 
 ## Adding a Clothing Skin
 
-1. Add the skin's 6 cutout parts (`head`, `torso`, `arm_l`, `arm_r`, `leg_l`, `leg_r`) under `assets/rig/<id>/` matching `maid/head` face framing so shared `expr/*.webp` patches align automatically.
+1. Add all per-skin cutout parts under `assets/rig/<id>/` (`head`, `head_{happy,sleep,star,panic,blank}`, `back_hair`, `tail`, sleeveless `torso`, `arm_l`, `arm_r`, `leg_l`, `leg_r`, plus optional `headphones`/`coffee`).
 2. Register the skin keys in `RIG_ASSET_KEYS` (`src/rig.js`), `SKIN_IDS`/`SKINS` (`src/skins.js`), and `skin.<id>` labels in `en`/`ru`/`zh` (`src/i18n.js`).
-3. Run `node tools/build.mjs && node tools/check.mjs` to rebuild `lib/client.js` and verify all embedded WebP parts.
+3. Run `node tools/build.mjs && node tools/check.mjs` and inspect `preview/index.html` in the browser.
