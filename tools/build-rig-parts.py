@@ -155,6 +155,32 @@ def remove_maid_outer_sleeves(torso: Image.Image) -> Image.Image:
     return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), mode="RGBA")
 
 
+def trim_under_chin_hair(head_img: Image.Image) -> Image.Image:
+    """Erase the stray center back-hair tuft below the chin so neck/choker/collar stay visible."""
+    arr = np.array(head_img.convert("RGBA"), dtype=np.float32)
+    h, w, _ = arr.shape
+    cx0, cx1 = int(w * 0.45), int(w * 0.55)
+    center = arr[:, cx0:cx1]
+    skin_mask = (center[..., 3] > 200) & (center[..., 0] > 200) & (center[..., 1] > 165) & (center[..., 2] > 150)
+    ys = np.where(skin_mask.any(axis=1))[0]
+    if len(ys) == 0:
+        return head_img
+    chin_y = int(ys[-1])
+    cut_y = chin_y + 3
+    if cut_y >= h:
+        return head_img
+
+    # Center neck band only — leaves left & right cheek-framing side locks untouched.
+    x0, x1 = int(w * 0.34), int(w * 0.66)
+    mask = Image.new("L", (w, h), 255)
+    d = ImageDraw.Draw(mask)
+    d.rectangle((x0, cut_y, x1, h), fill=0)
+    mask = mask.filter(ImageFilter.GaussianBlur(radius=1.0))
+    m = np.array(mask, dtype=np.float32) / 255.0
+    arr[..., 3] = arr[..., 3] * m
+    return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), mode="RGBA")
+
+
 def save_webp(img: Image.Image, rel: str, quality: int = 83) -> int:
     dest = OUT / f"{rel}.webp"
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -239,9 +265,9 @@ def main() -> None:
         "props/orb": orb,
     }
     for k, im in maid_heads.items():
-        to_save[f"maid/{k}"] = im
+        to_save[f"maid/{k}"] = trim_under_chin_hair(im)
     for k, im in goth_heads.items():
-        to_save[f"gothic/{k}"] = im
+        to_save[f"gothic/{k}"] = trim_under_chin_hair(im)
 
     total = 0
     for rel, im in to_save.items():

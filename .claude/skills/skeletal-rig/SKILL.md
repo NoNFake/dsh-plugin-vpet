@@ -13,6 +13,7 @@ Live2D-style 2D cutout skeletal puppet (`viewBox="0 0 220 240"`) using 33 aligne
 - `gothic/` (15 files): full-dark monochrome counterparts including `head*`, `back_hair`, `tail`, sleeveless corset `torso`, `arm_l`, `arm_r`, `leg_l`, `leg_r`, `headphones`, `coffee`.
 - `props/` (5 files): `keyboard`, `coffee`, `book`, `headphones`, `orb`.
 - **Full-head expression swapping (zero seam):** Replaced partial face-patch overlays (`assets/rig/expr/`) with full normalized `200×174` head WebPs per expression (`align_bottom=True`). Blinking and expression transitions have 0px jitter and zero temple shadow/seam.
+- **Under-chin hair trim (neck visibility):** `trim_under_chin_hair()` in `tools/build-rig-parts.py` erases only the stray center back-hair tuft below `chin_y + 3` (`x ∈ [34%..66%]`), leaving cheek-framing side locks intact so the neck, gothic choker + onyx pendant, and maid collar + sky-blue bow stay cleanly visible beneath the chin.
 - Generated/sliced offline by `tools/build-rig-parts.py` using chroma-key `greenness = g - max(r, b)` (smooth ramp `28..95`, despill clamp `g <= max(r, b) + 10` where `greenness > 10`).
 
 ## Bone Tree & Pivot Invariants

@@ -13,14 +13,14 @@ export const RIG_ASSET_KEYS = Object.freeze([
 export const BONE_PIVOTS = Object.freeze({
   root: Object.freeze([110, 222]),
   hips: Object.freeze([110, 174]),
-  backHair: Object.freeze([110, 74]),
+  backHair: Object.freeze([110, 72]),
   tail: Object.freeze([128, 174]),
   legL: Object.freeze([96, 172]),
   legR: Object.freeze([124, 172]),
   torso: Object.freeze([110, 158]),
-  armL: Object.freeze([84, 120]),
-  armR: Object.freeze([136, 120]),
-  head: Object.freeze([110, 118]),
+  armL: Object.freeze([84, 122]),
+  armR: Object.freeze([136, 122]),
+  head: Object.freeze([110, 116]),
 });
 
 const RIG_BONE_NAMES = Object.freeze([
@@ -257,7 +257,7 @@ function buildRigMarkup() {
   <g data-bone="root">
     <g data-bone="hips">
       <g data-bone="backHair">
-        <image data-part="back_hair" x="44" y="54" width="132" height="142" preserveAspectRatio="xMidYMid meet"/>
+        <image data-part="back_hair" x="43" y="48" width="134" height="148" preserveAspectRatio="xMidYMid meet"/>
       </g>
       <g data-bone="tail">
         <image data-part="tail" x="122" y="136" width="72" height="52" preserveAspectRatio="xMidYMid meet"/>
@@ -270,15 +270,15 @@ function buildRigMarkup() {
       </g>
       <g data-bone="torso">
         <g data-bone="armL">
-          <image data-part="arm_l" x="50" y="114" width="38" height="48" preserveAspectRatio="xMidYMid meet"/>
+          <image data-part="arm_l" x="52" y="116" width="38" height="48" preserveAspectRatio="xMidYMid meet"/>
         </g>
         <g data-bone="armR">
-          <image data-part="arm_r" x="132" y="114" width="38" height="48" preserveAspectRatio="xMidYMid meet"/>
+          <image data-part="arm_r" x="130" y="116" width="38" height="48" preserveAspectRatio="xMidYMid meet"/>
         </g>
         <image data-part="torso" x="58" y="108" width="104" height="96" preserveAspectRatio="xMidYMid meet"/>
         <g data-bone="head">
-          <image data-part="head" x="40" y="16" width="140" height="122" preserveAspectRatio="xMidYMid meet"/>
-          <image data-prop-group="music" data-part="headphones" x="48" y="28" width="124" height="102" preserveAspectRatio="xMidYMid meet"/>
+          <image data-part="head" x="40" y="12" width="140" height="122" preserveAspectRatio="xMidYMid meet"/>
+          <image data-prop-group="music" data-part="headphones" x="48" y="24" width="124" height="102" preserveAspectRatio="xMidYMid meet"/>
         </g>
       </g>
     </g>
