@@ -182,9 +182,23 @@ def trim_under_chin_hair(head_img: Image.Image) -> Image.Image:
 
 
 def split_arm_at_elbow(arm_img: Image.Image, side: str) -> tuple[Image.Image, Image.Image]:
-    """Split a chibi arm at the lace cuff into canonical 80x104 upper_arm & gently-bent forearm."""
-    CW, CH = 80, 104
-    arr = np.array(arm_img.convert("RGBA"), dtype=np.float32)
+    """Split a chibi arm cleanly at the lace cuff onto a shared 100x124 canvas.
+
+    - Equalizes total arm height to 86px with shoulder top at y=14 (both skins match).
+    - Erases both peach skin AND its entire dark outline from upper_arm (zero ghost hand).
+    - Preserves all 5 fingers with 24px bottom margin and zero double lace cuff.
+    """
+    CW, CH = 100, 124
+    # Normalize trimmed arm height to 86px so maid & gothic have identical scale
+    raw_alpha = arm_img.getchannel("A")
+    rb = raw_alpha.point(lambda v: 255 if v > 24 else 0).getbbox()
+    if not rb:
+        raise RuntimeError(f"Empty arm image ({side})")
+    cropped = arm_img.crop(rb)
+    s = 86.0 / max(1, cropped.height)
+    scaled = cropped.resize((max(1, round(cropped.width * s)), 86), Image.Resampling.LANCZOS)
+
+    arr = np.array(scaled.convert("RGBA"), dtype=np.float32)
     h, w, _ = arr.shape
     r, g, b, a = arr[..., 0], arr[..., 1], arr[..., 2], arr[..., 3]
     skin_px = (a > 180) & (r > 195) & (g > 155) & (b > 135) & (r > b + 12)
@@ -195,35 +209,45 @@ def split_arm_at_elbow(arm_img: Image.Image, side: str) -> tuple[Image.Image, Im
     top_xs = xs[ys <= skin_top + 4]
     elbow_x = float(top_xs.mean())
 
-    # upper_arm: sleeve + full lace cuff (remove only peach forearm skin below cuff)
+    # Full forearm mask including dark outline around forearm & all 5 fingers, zero lace cuff bleed
+    dilated = np.array(
+        Image.fromarray((skin_px.astype(np.uint8) * 255), mode="L").filter(ImageFilter.MaxFilter(5)),
+        dtype=np.uint8,
+    ) > 127
+    yy = np.arange(h)[:, None]
+    forearm_mask = dilated & (yy >= skin_top)
+
+    # upper_arm: erase peach skin AND its entire dark outline below the lace cuff
     upper_arr = arr.copy()
-    upper_arr[skin_px & (np.arange(h)[:, None] >= skin_top), 3] = 0
+    upper_arr[forearm_mask & (yy >= skin_top + 5), 3] = 0
     upper_raw = Image.fromarray(np.clip(upper_arr, 0, 255).astype(np.uint8), mode="RGBA")
 
-    # forearm: peach forearm + hand with 6px vertical overlap up behind lace cuff
+    # forearm: keep strictly skin forearm + outline + all fingers
     fore_arr = arr.copy()
-    fore_keep = skin_px & (np.arange(h)[:, None] >= max(0, skin_top - 6))
-    # Dilate slightly to preserve the crisp dark outline around forearm & fingers
-    keep_mask = Image.fromarray((fore_keep.astype(np.uint8) * 255), mode="L").filter(ImageFilter.MaxFilter(5))
-    km = np.array(keep_mask, dtype=np.float32) / 255.0
-    fore_arr[..., 3] = fore_arr[..., 3] * km
+    fore_arr[..., 3] = np.where(forearm_mask, fore_arr[..., 3], 0)
+    # Add tiny 4px skin-colored cap tucked up into the cuff so elbow bends never show a gap
+    cap_y0 = max(0, skin_top - 4)
+    cap_w = max(5, round(w * 0.12))
+    cap_x0 = max(0, round(elbow_x - cap_w / 2))
+    cap_x1 = min(w, round(elbow_x + cap_w / 2))
+    cap_color = np.median(arr[skin_px & (yy <= skin_top + 6)], axis=0)
+    fore_arr[cap_y0:skin_top + 1, cap_x0:cap_x1] = [cap_color[0], cap_color[1], cap_color[2], 255]
     fore_raw = Image.fromarray(np.clip(fore_arr, 0, 255).astype(np.uint8), mode="RGBA")
 
-    # Place onto canonical 80x104 canvas with fixed elbow pivot
-    target_ex = 44.0 if side == "l" else 36.0
-    target_ey = 46.0
+    # Place onto spacious 100x124 canvas: shoulder top ALWAYS at y=14, elbow X aligned
+    target_ex = 48.0 if side == "l" else 52.0
     ox = round(target_ex - elbow_x)
-    oy = round(target_ey - skin_top)
+    oy = 14
+    elbow_y = oy + skin_top
 
     upper_c = Image.new("RGBA", (CW, CH), (0, 0, 0, 0))
     fore_c = Image.new("RGBA", (CW, CH), (0, 0, 0, 0))
     upper_c.alpha_composite(upper_raw, (ox, oy))
     fore_c.alpha_composite(fore_raw, (ox, oy))
 
-    # Relax forearm slightly inward so neutral 0deg hangs naturally close to her waist
-    # PIL.rotate(+deg) is CCW: left arm swings inward toward body (+deg), right swings inward (-deg)
-    relax_deg = 18.0 if side == "l" else -18.0
-    fore_c = fore_c.rotate(relax_deg, resample=Image.Resampling.BICUBIC, center=(target_ex, target_ey))
+    # Relax forearm gently inward so neutral 0deg hangs softly near waist with all 5 fingers intact
+    relax_deg = 16.0 if side == "l" else -16.0
+    fore_c = fore_c.rotate(relax_deg, resample=Image.Resampling.BICUBIC, center=(target_ex, elbow_y))
     return upper_c, fore_c
 
 

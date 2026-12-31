@@ -20,10 +20,10 @@ export const BONE_PIVOTS = Object.freeze({
   legL: Object.freeze([96, 172]),
   legR: Object.freeze([124, 172]),
   torso: Object.freeze([110, 158]),
-  armL: Object.freeze([80, 119]),
-  forearmL: Object.freeze([74, 134]),
-  armR: Object.freeze([140, 119]),
-  forearmR: Object.freeze([146, 134]),
+  armL: Object.freeze([80, 124]),
+  forearmL: Object.freeze([70, 138]),
+  armR: Object.freeze([140, 124]),
+  forearmR: Object.freeze([150, 138]),
   head: Object.freeze([110, 116]),
 });
 
@@ -120,10 +120,10 @@ export function evaluatePose(state, t = 0, ctx = {}) {
   b.head.y = breathLag * -0.9 + gazeY * 1.2;
   b.tail.r = rigHarmonic(t, 2.2, 1.15) * 10;
   b.backHair.r = rigHarmonic(t - 0.18, 1.35, 0.63) * 2.4;
-  b.armL.r = 2 + breathLag * 1.8;
-  b.forearmL.r = breathLag * 3.0;
-  b.armR.r = -2 - breathLag * 1.8;
-  b.forearmR.r = -breathLag * 3.0;
+  b.armL.r = 1 + breathLag * 1.6;
+  b.forearmL.r = -2 + breathLag * 2.8;
+  b.armR.r = -1 - breathLag * 1.6;
+  b.forearmR.r = 2 - breathLag * 2.8;
 
   if (dragging) {
     const pendulum = Math.max(-18, Math.min(18, -vx * facing * 0.045));
@@ -163,10 +163,12 @@ export function evaluatePose(state, t = 0, ctx = {}) {
     b.legL.y = -Math.max(0, c) * 5.5;
     b.legR.r = -s * 14;
     b.legR.y = -Math.max(0, -c) * 5.5;
-    b.armL.r = -s * 10 + 2;
-    b.forearmL.r = -Math.sin(walkPhase - 0.45) * 12 - 6;
-    b.armR.r = s * 10 - 2;
-    b.forearmR.r = Math.sin(walkPhase - 0.45) * 12 + 6;
+    b.armL.r = -s * 8 + 1;
+    b.forearmL.r = -Math.sin(walkPhase - 0.45) * 13 - 4;
+    b.forearmL.sy = 0.97 + s * 0.03;
+    b.armR.r = s * 8 - 1;
+    b.forearmR.r = Math.sin(walkPhase - 0.45) * 13 + 4;
+    b.forearmR.sy = 0.97 - s * 0.03;
     b.tail.r = Math.sin(walkPhase - 0.7) * 13;
     b.backHair.r = -2.8 + Math.sin(walkPhase - 0.55) * 3.0;
     shadowScale = 1 - hop * 0.14;
@@ -235,12 +237,12 @@ export function evaluatePose(state, t = 0, ctx = {}) {
     b.hips.sy = 1 - sq;
     b.torso.r = Math.sin(t * 5.1) * 3.0;
     b.head.r = Math.sin(t * 5.1 - 0.3) * -2.8;
-    b.armL.r = 44 + air * 8;
+    b.armL.r = 38 + air * 8;
     b.armL.y = -4;
-    b.forearmL.r = 20 + Math.sin(t * 9.5) * 14;
-    b.armR.r = -44 - air * 8;
+    b.forearmL.r = 24 + Math.sin(t * 9.5) * 14;
+    b.armR.r = -38 - air * 8;
     b.armR.y = -4;
-    b.forearmR.r = -20 - Math.sin(t * 9.5) * 14;
+    b.forearmR.r = -24 - Math.sin(t * 9.5) * 14;
     b.legL.r = air * 9;
     b.legR.r = -air * 9;
     b.tail.r = Math.sin(t * 8.2) * 16;
@@ -302,9 +304,10 @@ export function evaluatePose(state, t = 0, ctx = {}) {
     b.hips.y = Math.abs(bounce) * -2.6;
     b.torso.r = -2.2 + bounce * 1.2;
     b.head.r = -4.5 + Math.sin(t * 3.6 - 0.3) * 2.2;
-    b.armR.r = -46 + wave * 5;
-    b.armR.y = -4;
-    b.forearmR.r = -24 + wave * 22;
+    b.armR.r = -38 + wave * 4;
+    b.armR.y = -3;
+    b.forearmR.r = -32 + wave * 24;
+    b.forearmR.sy = 0.95 + Math.cos(t * 7.2) * 0.04;
     b.armL.r = 4 + bounce * 1.5;
     b.forearmL.r = -6;
     b.tail.r = Math.sin(t * 5.2) * 14;
@@ -422,15 +425,15 @@ function buildRigMarkup() {
         <image data-part="torso" x="58" y="108" width="104" height="96" preserveAspectRatio="xMidYMid meet"/>
         <g data-bone="armL">
           <g data-bone="forearmL">
-            <image data-part="forearm_l" x="54" y="114" width="36" height="46" preserveAspectRatio="xMidYMid meet"/>
+            <image data-part="forearm_l" x="50" y="116" width="42" height="52" preserveAspectRatio="xMidYMid meet"/>
           </g>
-          <image data-part="upper_arm_l" x="54" y="114" width="36" height="46" preserveAspectRatio="xMidYMid meet"/>
+          <image data-part="upper_arm_l" x="50" y="116" width="42" height="52" preserveAspectRatio="xMidYMid meet"/>
         </g>
         <g data-bone="armR">
           <g data-bone="forearmR">
-            <image data-part="forearm_r" x="130" y="114" width="36" height="46" preserveAspectRatio="xMidYMid meet"/>
+            <image data-part="forearm_r" x="128" y="116" width="42" height="52" preserveAspectRatio="xMidYMid meet"/>
           </g>
-          <image data-part="upper_arm_r" x="130" y="114" width="36" height="46" preserveAspectRatio="xMidYMid meet"/>
+          <image data-part="upper_arm_r" x="128" y="116" width="42" height="52" preserveAspectRatio="xMidYMid meet"/>
         </g>
         <g data-bone="head">
           <image data-part="head" x="40" y="12" width="140" height="122" preserveAspectRatio="xMidYMid meet"/>
@@ -519,7 +522,11 @@ export class PetRig {
     this.hairSpring = { p: 0, v: 0 };
     this.tailSpring = { p: 0, v: 0 };
     this.squashSpring = { p: 0, v: 0 };
+    this.forearmLSpring = { p: 0, v: 0 };
+    this.forearmRSpring = { p: 0, v: 0 };
     this.prevHipsY = 0;
+    this.prevArmLR = 0;
+    this.prevArmRR = 0;
 
     // Bind static shared props once
     this.setImage('keyboard', 'props/keyboard');
@@ -624,7 +631,13 @@ export class PetRig {
     this.tailSpring.v = 0;
     this.squashSpring.p = 0;
     this.squashSpring.v = 0;
+    this.forearmLSpring.p = target.bones.forearmL.r;
+    this.forearmLSpring.v = 0;
+    this.forearmRSpring.p = target.bones.forearmR.r;
+    this.forearmRSpring.v = 0;
     this.prevHipsY = this.current.hips.y;
+    this.prevArmLR = this.current.armL.r;
+    this.prevArmRR = this.current.armR.r;
     this.applyPose(target, ctx.facing);
   }
 
@@ -633,7 +646,7 @@ export class PetRig {
     this.time += safeDt;
     const target = evaluatePose(state, this.time, ctx);
     for (const name of RIG_BONE_NAMES) {
-      if (name === 'backHair' || name === 'tail') continue;
+      if (name === 'backHair' || name === 'tail' || name === 'forearmL' || name === 'forearmR') continue;
       const cur = this.current[name];
       const tgt = target.bones[name];
       const alpha = 1 - Math.exp(-(RIG_BONE_SPEEDS[name] || 10) * safeDt);
@@ -643,10 +656,25 @@ export class PetRig {
       cur.sx += (tgt.sx - cur.sx) * alpha;
       cur.sy += (tgt.sy - cur.sy) * alpha;
     }
+    for (const fn of ['forearmL', 'forearmR']) {
+      const cur = this.current[fn];
+      const tgt = target.bones[fn];
+      const a = 1 - Math.exp(-(RIG_BONE_SPEEDS[fn] || 9) * safeDt);
+      cur.x += (tgt.x - cur.x) * a;
+      cur.y += (tgt.y - cur.y) * a;
+      cur.sx += (tgt.sx - cur.sx) * a;
+      cur.sy += (tgt.sy - cur.sy) * a;
+    }
 
-    // Secondary 2nd-order springs for organic hair, tail & click squash
+    // Secondary 2nd-order springs for organic hair, tail, forearms & click squash
     const hipsVy = (this.current.hips.y - this.prevHipsY) / safeDt;
     this.prevHipsY = this.current.hips.y;
+    const armLV = (this.current.armL.r - this.prevArmLR) / safeDt;
+    const armRV = (this.current.armR.r - this.prevArmRR) / safeDt;
+    this.prevArmLR = this.current.armL.r;
+    this.prevArmRR = this.current.armR.r;
+    this.current.forearmL.r = rigSpringStep(this.forearmLSpring, target.bones.forearmL.r - armLV * 0.08, 115, 11, safeDt);
+    this.current.forearmR.r = rigSpringStep(this.forearmRSpring, target.bones.forearmR.r - armRV * 0.08, 115, 11, safeDt);
     const facing = ctx.facing === -1 ? -1 : 1;
     const vx = Number.isFinite(ctx.vx) ? Math.max(-500, Math.min(500, ctx.vx)) : 0;
     const dragLag = -vx * facing * 0.015;

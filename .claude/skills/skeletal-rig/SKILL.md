@@ -27,7 +27,8 @@ Live2D-style 2D cutout skeletal puppet (`viewBox="0 0 220 240"`) using 35 aligne
 - Never run `querySelector` inside `requestAnimationFrame` — cache DOM refs once in `constructor`.
 - `evaluatePose(state, t, ctx)` must remain pure and return finite numbers for every bone property (`x`, `y`, `r`, `sx`, `sy`) and `shadowScale` across all 15 states plus `dragging: true`.
 - Keep `walking` stride alternating between `legL` and `legR` with opposite `armL`/`armR` swing, and lift only the swinging foot (`legL.y` / `legR.y`) so the planted foot stays grounded.
-- Use tiered per-bone damping (`RIG_BONE_SPEEDS`), 2nd-order damped springs (`hairSpring`, `tailSpring`, `squashSpring`) driven by smoothed `(vx, vy)` momentum and `rig.impulse()`, dual-harmonic non-metronome breathing, and volume-preserving squash & stretch (`sx`/`sy`).
+- **Arm canvas & cuff split:** `split_arm_at_elbow()` normalizes both skins' arms to 86px height on a spacious `100×124` canvas (shoulder top locked at `y=14`, 24px bottom clearance so fingers never clip), erases both peach skin AND its dark outline from `upper_arm_*`, and leaves only skin + outline + rounded 4px cuff cap on `forearm_*` with `±16°` relaxed inward bend.
+- **Forearm springs & foreshortening:** Drive `forearmL`/`forearmR` with 2nd-order damped springs (`forearmLSpring`, `forearmRSpring`) driven by shoulder angular velocity plus subtle `sy`/`sx` depth foreshortening so arms swing smoothly instead of looking rigid.
 - Respect `motion === false` and `prefers-reduced-motion: reduce` by stopping the `rAF` loop and calling `rig.snap()`.
 - **Visual QA rule:** Always verify `preview/index.html` in a real browser across BOTH skins and all 15 cards after modifying part coordinates or layering.
 
