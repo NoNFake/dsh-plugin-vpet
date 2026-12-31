@@ -102,10 +102,14 @@ assert.equal(previewExports.STATES.length, 15);
 assert.deepEqual([...previewExports.SKIN_IDS], ['maid', 'gothic']);
 assert.equal(typeof previewExports.PetRig, 'function');
 assert.equal(typeof previewExports.VPetWidget, 'function');
-assert.equal(previewExports.RIG_ASSET_KEYS.length, 24);
+assert.equal(previewExports.RIG_ASSET_KEYS.length, 33);
 for (const key of previewExports.RIG_ASSET_KEYS) {
   const uri = previewExports.RIG_ASSETS[key];
   assert.ok(typeof uri === 'string' && uri.startsWith('data:image/webp;base64,'), `invalid rig asset: ${key}`);
+}
+for (const hex of previewExports.SKINS.gothic.swatches) {
+  const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+  assert.ok(r - Math.max(g, b) < 20, `gothic swatch should have zero red: ${hex}`);
 }
 
 const mockReact = { createElement: () => null, useRef: () => ({}), useEffect: () => {}, Component: class {} };

@@ -1,24 +1,25 @@
 import { normalizeSkin } from './skins.js';
 
-/** Live2D-style 2D cutout skeletal puppet using aligned transparent WebP layers. */
+/** Live2D-style 2D cutout skeletal puppet using full-head transparent WebP layers. */
 export const RIG_ASSET_KEYS = Object.freeze([
-  'shared/back_hair', 'shared/tail',
-  'maid/head', 'maid/torso', 'maid/arm_l', 'maid/arm_r', 'maid/leg_l', 'maid/leg_r',
-  'gothic/head', 'gothic/torso', 'gothic/arm_l', 'gothic/arm_r', 'gothic/leg_l', 'gothic/leg_r',
+  'maid/head', 'maid/head_happy', 'maid/head_sleep', 'maid/head_star', 'maid/head_panic', 'maid/head_blank',
+  'maid/back_hair', 'maid/torso', 'maid/tail', 'maid/arm_l', 'maid/arm_r', 'maid/leg_l', 'maid/leg_r',
+  'gothic/head', 'gothic/head_happy', 'gothic/head_sleep', 'gothic/head_star', 'gothic/head_panic', 'gothic/head_blank',
+  'gothic/back_hair', 'gothic/torso', 'gothic/tail', 'gothic/arm_l', 'gothic/arm_r', 'gothic/leg_l', 'gothic/leg_r',
+  'gothic/headphones', 'gothic/coffee',
   'props/keyboard', 'props/coffee', 'props/book', 'props/headphones', 'props/orb',
-  'expr/happy', 'expr/sleep', 'expr/star', 'expr/panic', 'expr/blank',
 ]);
 
 export const BONE_PIVOTS = Object.freeze({
   root: Object.freeze([110, 222]),
-  hips: Object.freeze([110, 176]),
-  backHair: Object.freeze([110, 76]),
+  hips: Object.freeze([110, 174]),
+  backHair: Object.freeze([110, 74]),
   tail: Object.freeze([128, 174]),
-  legL: Object.freeze([97, 172]),
-  legR: Object.freeze([123, 172]),
-  torso: Object.freeze([110, 160]),
-  armL: Object.freeze([86, 128]),
-  armR: Object.freeze([134, 128]),
+  legL: Object.freeze([96, 172]),
+  legR: Object.freeze([124, 172]),
+  torso: Object.freeze([110, 158]),
+  armL: Object.freeze([84, 120]),
+  armR: Object.freeze([136, 120]),
   head: Object.freeze([110, 118]),
 });
 
@@ -45,7 +46,7 @@ function rigPoseBase() {
   };
 }
 
-/** Pure pose solver: computes target bone transforms, expression overlay, and prop for any state. */
+/** Pure pose solver: computes target bone transforms, expression key, and prop for any state. */
 export function evaluatePose(state, t = 0, ctx = {}) {
   const b = rigPoseBase();
   const dragging = ctx.dragging === true;
@@ -63,25 +64,25 @@ export function evaluatePose(state, t = 0, ctx = {}) {
   const breath = Math.sin(t * 2.1);
 
   // Subtle alive baseline motion
-  b.hips.y = breath * 1.6;
-  b.torso.r = Math.sin(t * 1.15) * 1.1;
-  b.head.r = Math.sin(t * 1.05 + 0.6) * 2.0 + gazeX * facing * 4.2;
-  b.head.y = breath * -0.9 + gazeY * 1.4;
-  b.tail.r = Math.sin(t * 2.6) * 11;
-  b.backHair.r = Math.sin(t * 1.55 - 0.5) * 2.4;
-  b.armL.r = 4 + breath * 2.2;
-  b.armR.r = -4 - breath * 2.2;
+  b.hips.y = breath * 1.5;
+  b.torso.r = Math.sin(t * 1.15) * 1.0;
+  b.head.r = Math.sin(t * 1.05 + 0.6) * 1.8 + gazeX * facing * 3.8;
+  b.head.y = breath * -0.8 + gazeY * 1.2;
+  b.tail.r = Math.sin(t * 2.6) * 10;
+  b.backHair.r = Math.sin(t * 1.55 - 0.5) * 2.2;
+  b.armL.r = 4 + breath * 2;
+  b.armR.r = -4 - breath * 2;
 
   if (dragging) {
     const kick = Math.sin(t * 11);
     b.hips.y = -11 + Math.sin(t * 5) * 2;
-    b.torso.r = Math.sin(t * 4.5) * 3.8;
+    b.torso.r = Math.sin(t * 4.5) * 3.6;
     b.head.r = -b.torso.r * 0.6;
-    b.armL.r = 38 + Math.sin(t * 8) * 9;
-    b.armR.r = -38 - Math.sin(t * 8) * 9;
+    b.armL.r = 36 + Math.sin(t * 8) * 9;
+    b.armR.r = -36 - Math.sin(t * 8) * 9;
     b.legL.r = 14 + kick * 16;
     b.legR.r = -14 - kick * 16;
-    b.tail.r = Math.sin(t * 9) * 17;
+    b.tail.r = Math.sin(t * 9) * 16;
     b.backHair.r = Math.sin(t * 5 - 0.7) * 5;
     eyes = 'happy';
     shadowScale = 0.68;
@@ -89,33 +90,33 @@ export function evaluatePose(state, t = 0, ctx = {}) {
     const s = Math.sin(walkPhase);
     const c = Math.cos(walkPhase);
     const hop = Math.abs(s);
-    b.hips.y = -hop * 5.4;
-    b.torso.r = 3.5 + s * 2.1;
-    b.head.r = -1.5 + c * 2.6;
-    b.head.y = -hop * 1.2;
-    b.legL.r = s * 24;
-    b.legR.r = -s * 24;
-    b.armL.r = -s * 22 + 5;
-    b.armR.r = s * 22 - 5;
-    b.tail.r = Math.sin(walkPhase - 0.8) * 16;
-    b.backHair.r = -4.2 + s * 3.2;
+    b.hips.y = -hop * 5.2;
+    b.torso.r = 3.2 + s * 2.0;
+    b.head.r = -1.5 + c * 2.4;
+    b.head.y = -hop * 1.1;
+    b.legL.r = s * 22;
+    b.legR.r = -s * 22;
+    b.armL.r = -s * 20 + 5;
+    b.armR.r = s * 20 - 5;
+    b.tail.r = Math.sin(walkPhase - 0.8) * 15;
+    b.backHair.r = -3.8 + s * 3.0;
     shadowScale = 1 - hop * 0.12;
     eyes = blink ? 'sleep' : 'normal';
   } else if (state === 'typing') {
     const tap = Math.sin(t * 16);
-    b.hips.y = 2 + Math.sin(t * 8) * 0.8;
-    b.torso.r = 2.4 + Math.sin(t * 4) * 0.9;
-    b.head.r = Math.sin(t * 3.5) * 1.8;
-    b.armL.r = -26 + tap * 6;
-    b.armR.r = 26 - tap * 6;
-    b.tail.r = Math.sin(t * 5) * 13;
+    b.hips.y = 2 + Math.sin(t * 8) * 0.7;
+    b.torso.r = 2.2 + Math.sin(t * 4) * 0.8;
+    b.head.r = Math.sin(t * 3.5) * 1.6;
+    b.armL.r = -22 + tap * 6;
+    b.armR.r = 22 - tap * 6;
+    b.tail.r = Math.sin(t * 5) * 12;
     eyes = blink ? 'sleep' : 'normal';
     prop = 'typing';
   } else if (state === 'thinking') {
-    b.head.r = 7.5 + Math.sin(t * 1.4) * 1.8;
-    b.torso.r = -1.6;
-    b.armR.r = 58 + Math.sin(t * 2.2) * 3;
-    b.armL.r = -10;
+    b.head.r = 7 + Math.sin(t * 1.4) * 1.6;
+    b.torso.r = -1.4;
+    b.armR.r = 52 + Math.sin(t * 2.2) * 3;
+    b.armL.r = -8;
     b.tail.r = Math.sin(t * 1.7) * 6;
     eyes = blink ? 'sleep' : 'normal';
     prop = 'thinking';
@@ -133,113 +134,113 @@ export function evaluatePose(state, t = 0, ctx = {}) {
     prop = 'freezing';
   } else if (state === 'waiting') {
     b.hips.y = Math.sin(t * 2.4) * 1.5;
-    b.head.r = Math.sin(t * 1.8) * 4.5;
-    b.armL.r = -22;
-    b.armR.r = 22;
-    b.tail.r = Math.sin(t * 3.2) * 11;
+    b.head.r = Math.sin(t * 1.8) * 4.2;
+    b.armL.r = -18;
+    b.armR.r = 18;
+    b.tail.r = Math.sin(t * 3.2) * 10;
     eyes = blink ? 'sleep' : 'normal';
     prop = 'waiting';
   } else if (state === 'celebrate') {
     const jump = Math.abs(Math.sin(t * 5.8));
-    b.hips.y = -jump * 15;
-    b.torso.r = Math.sin(t * 5.8) * 3.6;
-    b.head.r = Math.sin(t * 5.8) * -3.5;
-    b.armL.r = 92 + Math.sin(t * 11.6) * 14;
-    b.armR.r = -92 - Math.sin(t * 11.6) * 14;
+    b.hips.y = -jump * 14;
+    b.torso.r = Math.sin(t * 5.8) * 3.4;
+    b.head.r = Math.sin(t * 5.8) * -3.2;
+    b.armL.r = 86 + Math.sin(t * 11.6) * 14;
+    b.armR.r = -86 - Math.sin(t * 11.6) * 14;
     b.legL.r = jump * 12;
     b.legR.r = -jump * 12;
-    b.tail.r = Math.sin(t * 10) * 20;
+    b.tail.r = Math.sin(t * 10) * 18;
     shadowScale = 1 - jump * 0.28;
     eyes = 'star';
     prop = 'celebrate';
   } else if (state === 'error') {
-    const shake = Math.sin(t * 38) * 2.1;
+    const shake = Math.sin(t * 38) * 2.0;
     b.hips.x = shake;
     b.hips.y = 2;
     b.torso.r = shake * 0.8;
     b.head.r = -shake * 0.5;
-    b.armL.r = 36 + shake * 2;
-    b.armR.r = -36 + shake * 2;
+    b.armL.r = 34 + shake * 2;
+    b.armR.r = -34 + shake * 2;
     b.tail.r = shake * 4;
     eyes = 'panic';
     prop = 'error';
   } else if (state === 'sleeping') {
     const zBreath = Math.sin(t * 1.15);
     b.hips.y = 14 + zBreath * 1.2;
-    b.torso.r = 2.4 + zBreath * 1.1;
-    b.head.r = 7.5 + zBreath * 1.8;
+    b.torso.r = 2.2 + zBreath * 1.0;
+    b.head.r = 7 + zBreath * 1.6;
     b.head.y = 2;
-    b.legL.r = 38;
+    b.legL.r = 36;
     b.legL.y = -3;
-    b.legR.r = -38;
+    b.legR.r = -36;
     b.legR.y = -3;
-    b.armL.r = -10;
-    b.armR.r = 10;
+    b.armL.r = -8;
+    b.armR.r = 8;
     b.tail.r = Math.sin(t * 0.9) * 5;
     shadowScale = 1.12;
     eyes = 'sleep';
     prop = 'sleeping';
   } else if (state === 'waving') {
     const wave = Math.sin(t * 9.5);
-    b.hips.y = Math.abs(Math.sin(t * 4.5)) * -3.2;
-    b.head.r = -4.5 + Math.sin(t * 3.5) * 2.5;
-    b.armR.r = -92 + wave * 18;
+    b.hips.y = Math.abs(Math.sin(t * 4.5)) * -3.0;
+    b.head.r = -4 + Math.sin(t * 3.5) * 2.2;
+    b.armR.r = -88 + wave * 18;
     b.armL.r = 8;
-    b.tail.r = Math.sin(t * 6.5) * 16;
+    b.tail.r = Math.sin(t * 6.5) * 15;
     eyes = 'happy';
     prop = 'waving';
   } else if (state === 'coffee') {
     const sip = Math.sin(t * 1.6);
-    const lift = Math.max(0, sip) * 10;
+    const lift = Math.max(0, sip) * 8;
     b.hips.y = breath * 1.2;
-    b.head.r = Math.sin(t * 1.2) * 2.5 - lift * 0.2;
-    b.armL.r = -28 - lift * 0.6;
-    b.armR.r = 28 + lift * 0.6;
+    b.head.r = Math.sin(t * 1.2) * 2.2 - lift * 0.2;
+    b.armL.r = -26 - lift * 0.5;
+    b.armR.r = 26 + lift * 0.5;
     b.tail.r = Math.sin(t * 2.1) * 9;
     eyes = sip > 0.35 ? 'happy' : (blink ? 'sleep' : 'normal');
     prop = 'coffee';
   } else if (state === 'reading') {
     const page = Math.sin(t * 1.3);
-    b.hips.y = 2.5 + breath * 1.1;
-    b.torso.r = 1.6;
-    b.head.r = 3 + page * 2.8;
+    b.hips.y = 2.5 + breath * 1.0;
+    b.torso.r = 1.4;
+    b.head.r = 2.8 + page * 2.4;
     b.head.y = 1.5;
-    b.armL.r = -24;
-    b.armR.r = 24;
+    b.armL.r = -22;
+    b.armR.r = 22;
     b.tail.r = Math.sin(t * 1.4) * 6;
     eyes = blink ? 'sleep' : 'normal';
     prop = 'reading';
   } else if (state === 'music') {
     const beat = Math.sin(t * 5.2);
     const bob = Math.abs(beat);
-    b.hips.y = -bob * 4.5;
-    b.torso.r = beat * 5;
-    b.head.r = -beat * 6;
-    b.armL.r = 12 + beat * 16;
-    b.armR.r = -12 + beat * 16;
-    b.tail.r = Math.sin(t * 5.2 - 0.6) * 15;
-    b.backHair.r = beat * 3.5;
+    b.hips.y = -bob * 4.2;
+    b.torso.r = beat * 4.5;
+    b.head.r = -beat * 5.5;
+    b.armL.r = 10 + beat * 14;
+    b.armR.r = -10 + beat * 14;
+    b.tail.r = Math.sin(t * 5.2 - 0.6) * 14;
+    b.backHair.r = beat * 3.2;
     shadowScale = 1 - bob * 0.08;
     eyes = 'happy';
     prop = 'music';
   } else if (state === 'stretching') {
     const reach = Math.sin(t * 1.9) * 0.5 + 0.5;
     b.hips.y = -reach * 4;
-    b.torso.sy = 1 + reach * 0.035;
-    b.torso.r = Math.sin(t * 1.9) * 2.2;
-    b.head.r = -3 - reach * 2.5;
-    b.armL.r = 98 + reach * 16;
-    b.armR.r = -98 - reach * 16;
-    b.tail.r = -10 + reach * 18;
+    b.torso.sy = 1 + reach * 0.03;
+    b.torso.r = Math.sin(t * 1.9) * 2.0;
+    b.head.r = -2.8 - reach * 2.2;
+    b.armL.r = 92 + reach * 16;
+    b.armR.r = -92 - reach * 16;
+    b.tail.r = -10 + reach * 16;
     eyes = 'happy';
   } else if (state === 'playing') {
     const juggle = Math.sin(t * 4.8);
     b.hips.y = Math.abs(juggle) * -3;
-    b.torso.r = juggle * 3;
-    b.head.r = -juggle * 4.2;
-    b.armL.r = Math.max(0, juggle) * 44;
-    b.armR.r = -Math.max(0, -juggle) * 44;
-    b.tail.r = Math.sin(t * 6.2) * 15;
+    b.torso.r = juggle * 2.8;
+    b.head.r = -juggle * 3.8;
+    b.armL.r = Math.max(0, juggle) * 40;
+    b.armR.r = -Math.max(0, -juggle) * 40;
+    b.tail.r = Math.sin(t * 6.2) * 14;
     eyes = blink ? 'sleep' : 'happy';
     prop = 'playing';
   } else {
@@ -256,80 +257,79 @@ function buildRigMarkup() {
   <g data-bone="root">
     <g data-bone="hips">
       <g data-bone="backHair">
-        <image data-part="back_hair" x="48" y="62" width="124" height="134" preserveAspectRatio="xMidYMid meet"/>
+        <image data-part="back_hair" x="44" y="54" width="132" height="142" preserveAspectRatio="xMidYMid meet"/>
       </g>
       <g data-bone="tail">
-        <image data-part="tail" x="124" y="136" width="72" height="54" preserveAspectRatio="xMidYMid meet"/>
+        <image data-part="tail" x="122" y="136" width="72" height="52" preserveAspectRatio="xMidYMid meet"/>
       </g>
       <g data-bone="legL">
-        <image data-part="leg_l" x="84" y="168" width="26" height="54" preserveAspectRatio="xMidYMid meet"/>
+        <image data-part="leg_l" x="83" y="168" width="25" height="52" preserveAspectRatio="xMidYMid meet"/>
       </g>
       <g data-bone="legR">
-        <image data-part="leg_r" x="110" y="168" width="26" height="54" preserveAspectRatio="xMidYMid meet"/>
+        <image data-part="leg_r" x="112" y="168" width="25" height="52" preserveAspectRatio="xMidYMid meet"/>
       </g>
       <g data-bone="torso">
         <g data-bone="armL">
-          <image data-part="arm_l" x="52" y="124" width="38" height="48" preserveAspectRatio="xMidYMid meet"/>
+          <image data-part="arm_l" x="50" y="114" width="38" height="48" preserveAspectRatio="xMidYMid meet"/>
         </g>
         <g data-bone="armR">
-          <image data-part="arm_r" x="130" y="124" width="38" height="48" preserveAspectRatio="xMidYMid meet"/>
+          <image data-part="arm_r" x="132" y="114" width="38" height="48" preserveAspectRatio="xMidYMid meet"/>
         </g>
-        <image data-part="torso" x="58" y="114" width="104" height="96" preserveAspectRatio="xMidYMid meet"/>
+        <image data-part="torso" x="58" y="108" width="104" height="96" preserveAspectRatio="xMidYMid meet"/>
         <g data-bone="head">
-          <image data-part="head" x="42" y="17" width="136" height="118" preserveAspectRatio="xMidYMid meet"/>
-          <image data-part="expr" x="42" y="17" width="136" height="118" preserveAspectRatio="xMidYMid meet" visibility="hidden"/>
-          <image data-prop-group="music" data-part="headphones" x="52" y="10" width="116" height="104" preserveAspectRatio="xMidYMid meet"/>
+          <image data-part="head" x="40" y="16" width="140" height="122" preserveAspectRatio="xMidYMid meet"/>
+          <image data-prop-group="music" data-part="headphones" x="48" y="28" width="124" height="102" preserveAspectRatio="xMidYMid meet"/>
         </g>
       </g>
     </g>
 
     <!-- Contextual anime props & lightweight emote overlays -->
     <g data-prop-group="typing">
-      <image data-part="keyboard" x="48" y="156" width="124" height="42" preserveAspectRatio="xMidYMid meet"/>
+      <image data-part="keyboard" x="52" y="148" width="116" height="36" preserveAspectRatio="xMidYMid meet"/>
     </g>
     <g data-prop-group="coffee">
-      <image data-part="coffee" x="86" y="132" width="48" height="44" preserveAspectRatio="xMidYMid meet"/>
-      <path class="vp-steam" d="M104 128 C101 120 107 116 104 110 M114 128 C111 120 117 116 114 110" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+      <image data-part="coffee" x="91" y="128" width="38" height="34" preserveAspectRatio="xMidYMid meet"/>
+      <path class="vp-steam" d="M106 124 C103 117 108 113 106 108 M114 124 C111 117 116 113 114 108" fill="none" stroke="#e4e8f0" stroke-width="2.2" stroke-linecap="round"/>
     </g>
     <g data-prop-group="reading">
-      <image data-part="book" x="62" y="144" width="96" height="58" preserveAspectRatio="xMidYMid meet"/>
+      <image data-part="book" x="68" y="140" width="84" height="50" preserveAspectRatio="xMidYMid meet"/>
     </g>
     <g data-prop-group="music">
-      <text class="vp-float" x="28" y="54" font-size="22" font-weight="800" fill="#7ec8ff">♪</text>
-      <text class="vp-float-b" x="174" y="42" font-size="20" font-weight="800" fill="#ff8db5">♫</text>
+      <text class="vp-float" x="26" y="54" font-size="22" font-weight="800" fill="var(--emote-a, #7ec8ff)">♪</text>
+      <text class="vp-float-b" x="176" y="42" font-size="20" font-weight="800" fill="var(--emote-b, #a6d4ff)">♫</text>
     </g>
     <g data-prop-group="playing">
-      <image class="vp-float" data-part="orb" x="150" y="92" width="58" height="40" preserveAspectRatio="xMidYMid meet"/>
+      <image class="vp-float" data-part="orb" x="154" y="102" width="50" height="34" preserveAspectRatio="xMidYMid meet"/>
     </g>
     <g data-prop-group="thinking">
-      <circle class="vp-pulse" cx="168" cy="52" r="4" fill="#ffffff" stroke="#243054" stroke-width="1.6"/>
-      <circle class="vp-float" cx="179" cy="39" r="6" fill="#ffffff" stroke="#243054" stroke-width="1.6"/>
-      <text class="vp-float-b" x="184" y="28" font-size="22" font-weight="800" fill="#68a5ff">?</text>
+      <circle class="vp-pulse" cx="168" cy="52" r="4" fill="#eef0f6" stroke="#181a24" stroke-width="1.6"/>
+      <circle class="vp-float" cx="179" cy="39" r="6" fill="#eef0f6" stroke="#181a24" stroke-width="1.6"/>
+      <text class="vp-float-b" x="184" y="28" font-size="22" font-weight="800" fill="var(--emote-a, #68a5ff)">?</text>
     </g>
     <g data-prop-group="freezing">
       <g class="vp-spin" style="transform-origin:178px 46px">
-        <circle cx="178" cy="46" r="14" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="5"/>
-        <path d="M178 32 A14 14 0 0 1 192 46" fill="none" stroke="#6ee2ff" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="178" cy="46" r="14" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="5"/>
+        <path d="M178 32 A14 14 0 0 1 192 46" fill="none" stroke="var(--emote-a, #6ee2ff)" stroke-width="5" stroke-linecap="round"/>
       </g>
     </g>
     <g data-prop-group="waiting">
-      <text class="vp-float" x="168" y="52" font-size="28" font-weight="800" fill="#68a5ff" stroke="#182038" stroke-width="1">?</text>
+      <text class="vp-float" x="168" y="52" font-size="28" font-weight="800" fill="var(--emote-a, #68a5ff)" stroke="#12141c" stroke-width="1">?</text>
     </g>
     <g data-prop-group="celebrate">
-      <path class="vp-pulse" d="M36 42 L39 51 L48 54 L39 57 L36 66 L33 57 L24 54 L33 51 Z" fill="#ffe169"/>
-      <path class="vp-float" d="M180 36 L183 44 L191 47 L183 50 L180 58 L177 50 L169 47 L177 44 Z" fill="#ffe169"/>
-      <path class="vp-float-b" d="M172 90 L174 95 L179 97 L174 99 L172 104 L170 99 L165 97 L170 95 Z" fill="#7be0ff"/>
+      <path class="vp-pulse" d="M36 42 L39 51 L48 54 L39 57 L36 66 L33 57 L24 54 L33 51 Z" fill="var(--emote-star, #ffe169)"/>
+      <path class="vp-float" d="M180 36 L183 44 L191 47 L183 50 L180 58 L177 50 L169 47 L177 44 Z" fill="var(--emote-star, #ffe169)"/>
+      <path class="vp-float-b" d="M172 90 L174 95 L179 97 L174 99 L172 104 L170 99 L165 97 L170 95 Z" fill="var(--emote-a, #7be0ff)"/>
     </g>
     <g data-prop-group="error">
-      <text class="vp-pulse" x="168" y="50" font-size="30" font-weight="900" fill="#ff5470" stroke="#182038" stroke-width="1">!</text>
+      <text class="vp-pulse" x="168" y="50" font-size="30" font-weight="900" fill="var(--emote-err, #ff5470)" stroke="#12141c" stroke-width="1">!</text>
     </g>
     <g data-prop-group="sleeping">
-      <circle class="vp-pulse" cx="122" cy="108" r="7" fill="#d6f0ff" opacity="0.72" stroke="#243054" stroke-width="1.3"/>
-      <text class="vp-float" x="158" y="60" font-size="20" font-weight="800" fill="#a6c8ff">z</text>
-      <text class="vp-float-b" x="172" y="40" font-size="25" font-weight="800" fill="#7eb6ff">Z</text>
+      <circle class="vp-pulse" cx="122" cy="108" r="7" fill="#dce4f2" opacity="0.72" stroke="#1a1c26" stroke-width="1.3"/>
+      <text class="vp-float" x="158" y="60" font-size="20" font-weight="800" fill="var(--emote-a, #a6c8ff)">z</text>
+      <text class="vp-float-b" x="172" y="40" font-size="25" font-weight="800" fill="var(--emote-a, #7eb6ff)">Z</text>
     </g>
     <g data-prop-group="waving">
-      <path class="vp-float" d="M176 50 C176 44 168 42 168 49 C168 54 176 60 176 60 C176 60 184 54 184 49 C184 42 176 44 176 50 Z" fill="#ff6b93" stroke="#182038" stroke-width="1.2"/>
+      <path class="vp-float" d="M176 50 C176 44 168 42 168 49 C168 54 176 60 176 60 C176 60 184 54 184 49 C184 42 176 44 176 50 Z" fill="var(--emote-heart, #ff6b93)" stroke="var(--emote-heart-stroke, #12141c)" stroke-width="1.6"/>
     </g>
   </g>
 </svg>`;
@@ -347,7 +347,6 @@ export class PetRig {
     this.svg = container.querySelector('svg');
     this.rootBone = this.svg.querySelector('[data-bone="root"]');
     this.shadow = this.svg.querySelector('[data-part="shadow"]');
-    this.exprImg = this.svg.querySelector('[data-part="expr"]');
     this.parts = {};
     for (const el of this.svg.querySelectorAll('[data-part]')) {
       this.parts[el.dataset.part] = el;
@@ -362,13 +361,9 @@ export class PetRig {
     this.lastProp = '';
     this.lastFacing = 0;
 
-    // Bind static shared + prop assets once
-    this.setImage('back_hair', 'shared/back_hair');
-    this.setImage('tail', 'shared/tail');
+    // Bind static shared props once
     this.setImage('keyboard', 'props/keyboard');
-    this.setImage('coffee', 'props/coffee');
     this.setImage('book', 'props/book');
-    this.setImage('headphones', 'props/headphones');
     this.setImage('orb', 'props/orb');
 
     this.setSkin(skin);
@@ -385,12 +380,38 @@ export class PetRig {
     const id = normalizeSkin(skinId);
     this.skin = id;
     this.svg.dataset.skin = id;
-    this.setImage('head', `${id}/head`);
+    if (id === 'gothic') {
+      this.svg.style.setProperty('--emote-a', '#c8ccd8');
+      this.svg.style.setProperty('--emote-b', '#8e94a6');
+      this.svg.style.setProperty('--emote-star', '#e4e7f0');
+      this.svg.style.setProperty('--emote-err', '#d4d8e4');
+      this.svg.style.setProperty('--emote-heart', '#1d1d26');
+      this.svg.style.setProperty('--emote-heart-stroke', '#c8ccd8');
+    } else {
+      this.svg.style.removeProperty('--emote-a');
+      this.svg.style.removeProperty('--emote-b');
+      this.svg.style.removeProperty('--emote-star');
+      this.svg.style.removeProperty('--emote-err');
+      this.svg.style.removeProperty('--emote-heart');
+      this.svg.style.removeProperty('--emote-heart-stroke');
+    }
+    this.setImage('back_hair', `${id}/back_hair`);
+    this.setImage('tail', `${id}/tail`);
     this.setImage('torso', `${id}/torso`);
     this.setImage('arm_l', `${id}/arm_l`);
     this.setImage('arm_r', `${id}/arm_r`);
     this.setImage('leg_l', `${id}/leg_l`);
     this.setImage('leg_r', `${id}/leg_r`);
+    this.setImage('headphones', id === 'gothic' ? 'gothic/headphones' : 'props/headphones');
+    this.setImage('coffee', id === 'gothic' ? 'gothic/coffee' : 'props/coffee');
+    this.lastEyes = '';
+    this.applyHead(this.lastRequestedEyes || 'normal');
+  }
+
+  applyHead(eyes) {
+    this.lastRequestedEyes = eyes;
+    const key = eyes !== 'normal' ? `${this.skin}/head_${eyes}` : `${this.skin}/head`;
+    this.setImage('head', this.assets?.[key] ? key : `${this.skin}/head`);
   }
 
   applyPose(pose, facing = 1) {
@@ -419,13 +440,7 @@ export class PetRig {
     }
     if (pose.eyes !== this.lastEyes) {
       this.lastEyes = pose.eyes;
-      const exprSrc = pose.eyes !== 'normal' ? this.assets?.[`expr/${pose.eyes}`] : '';
-      if (exprSrc) {
-        this.exprImg.setAttribute('href', exprSrc);
-        this.exprImg.setAttribute('visibility', 'visible');
-      } else {
-        this.exprImg.setAttribute('visibility', 'hidden');
-      }
+      this.applyHead(pose.eyes);
     }
     if (pose.prop !== this.lastProp) {
       this.lastProp = pose.prop;
