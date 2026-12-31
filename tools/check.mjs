@@ -110,7 +110,7 @@ const previewExports = captured.factory(null);
 assert.equal(previewExports.STATES.length, 16);
 const patPose = evaluatePose('petting', 0.2);
 assert.equal(patPose.eyes, 'happy');
-assert.ok(Number.isFinite(patPose.bones.patHand.y));
+assert.equal(patPose.prop, 'petting');
 assert.deepEqual([...previewExports.SKIN_IDS], ['maid', 'gothic']);
 assert.equal(typeof previewExports.PetRig, 'function');
 assert.equal(typeof previewExports.VPetWidget, 'function');

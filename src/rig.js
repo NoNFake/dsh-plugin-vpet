@@ -25,7 +25,6 @@ export const BONE_PIVOTS = Object.freeze({
   armR: Object.freeze([132, 128]),
   forearmR: Object.freeze([137, 142]),
   head: Object.freeze([110, 116]),
-  patHand: Object.freeze([110, 24]),
 });
 
 const ARM_LAYOUT = Object.freeze({
@@ -51,7 +50,7 @@ const ARM_LAYOUT = Object.freeze({
 
 const RIG_BONE_NAMES = Object.freeze([
   'hips', 'backHair', 'tail', 'legL', 'legR', 'torso',
-  'armL', 'forearmL', 'armR', 'forearmR', 'head', 'patHand',
+  'armL', 'forearmL', 'armR', 'forearmR', 'head',
 ]);
 
 const RIG_PROP_NAMES = Object.freeze([
@@ -72,7 +71,6 @@ function rigPoseBase() {
     armR: { x: 0, y: 0, r: 0, sx: 1, sy: 1 },
     forearmR: { x: 0, y: 0, r: 0, sx: 1, sy: 1 },
     head: { x: 0, y: 0, r: 0, sx: 1, sy: 1 },
-    patHand: { x: 0, y: 0, r: 0, sx: 1, sy: 1 },
   };
 }
 
@@ -88,7 +86,6 @@ const RIG_BONE_SPEEDS = Object.freeze({
   head: 8.0,
   backHair: 9.0,
   tail: 10.0,
-  patHand: 16.0,
 });
 
 function rigSmooth(edge0, edge1, x) {
@@ -339,13 +336,10 @@ export function evaluatePose(state, t = 0, ctx = {}) {
     prop = 'waving';
   } else if (state === 'petting') {
     const pat = Math.pow(Math.sin(t * 7.8) * 0.5 + 0.5, 1.3);
-    b.patHand.y = pat * 10 - 2;
-    b.patHand.r = (pat - 0.5) * -8;
-    b.patHand.x = Math.sin(t * 3.9) * 2.5;
-    b.head.y = pat * 2.8;
-    b.head.r = Math.sin(t * 3.9) * 3.2;
-    b.head.sx = 1 + pat * 0.03;
-    b.head.sy = 1 - pat * 0.03;
+    b.head.y = pat * 2.2;
+    b.head.r = Math.sin(t * 3.9) * 3.2 + gazeX * facing * 2.5;
+    b.head.sx = 1 + pat * 0.024;
+    b.head.sy = 1 - pat * 0.024;
     b.armL.r = -8;
     b.forearmL.r = -14;
     b.armR.r = 8;
@@ -531,10 +525,6 @@ function buildRigMarkup() {
       <path class="vp-float" d="M176 50 C176 44 168 42 168 49 C168 54 176 60 176 60 C176 60 184 54 184 49 C184 42 176 44 176 50 Z" fill="var(--emote-heart, #ff6b93)" stroke="var(--emote-heart-stroke, #12141c)" stroke-width="1.6"/>
     </g>
     <g data-prop-group="petting">
-      <g data-bone="patHand">
-        <path d="M88 18 C88 10 96 6 108 6 C122 6 130 10 132 18 L134 25 C135 28 131 31 128 28 L126 24 L125 31 C124 34 119 34 119 30 L118 24 L115 32 C114 35 109 35 108 31 L107 24 L103 31 C102 34 97 33 97 29 L97 23 L92 27 C89 29 86 26 88 22 Z" fill="#ffe5d6" stroke="#1a1d2e" stroke-width="2" stroke-linejoin="round"/>
-        <path d="M96 14 Q108 9 122 14" fill="none" stroke="#f5c6ae" stroke-width="2" stroke-linecap="round"/>
-      </g>
       <path class="vp-float" d="M44 52 C44 47 38 46 38 51 C38 55 44 60 44 60 C44 60 50 55 50 51 C50 46 44 47 44 52 Z" fill="var(--emote-heart, #ff6b93)" stroke="var(--emote-heart-stroke, #12141c)" stroke-width="1.4"/>
       <path class="vp-float-b" d="M174 44 C174 40 169 39 169 43 C169 46 174 50 174 50 C174 50 179 46 179 43 C179 39 174 40 174 44 Z" fill="var(--emote-heart, #ff6b93)" stroke="var(--emote-heart-stroke, #12141c)" stroke-width="1.3"/>
     </g>

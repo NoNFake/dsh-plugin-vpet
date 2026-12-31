@@ -29,6 +29,10 @@ export class VPetWidget {
     this.velX = 0;
     this.velY = 0;
     this.prevPos = null;
+    this.headRub = 0;
+    this.headRubAt = 0;
+    this.headRubLast = null;
+    this.lastPetAt = 0;
     this.rafId = 0;
     this.lastFrameAt = 0;
     this.currentView = this.machine.view(now());
@@ -89,6 +93,7 @@ export class VPetWidget {
     this.listen(this.button, 'pointermove', e => this.pointerMove(e));
     this.listen(this.button, 'pointerup', e => this.pointerEnd(e));
     this.listen(this.button, 'pointercancel', e => this.pointerEnd(e, true));
+    this.listen(this.button, 'pointerleave', () => { this.headRub = 0; this.headRubLast = null; });
     this.listen(this.button, 'lostpointercapture', () => { this.drag = null; delete this.pet.dataset.dragging; });
     this.listen(this.button, 'click', e => {
       if (this.suppressClick) { this.suppressClick = false; return; }
@@ -97,7 +102,7 @@ export class VPetWidget {
       const rect = this.button.getBoundingClientRect();
       const isHead = (e.clientY - rect.top) / Math.max(1, rect.height) <= 0.56;
       if (isHead) {
-        this.rig.impulse(0.025);
+        this.rig.impulse(0.02);
         this.machine.pet(this.now());
       } else {
         this.rig.impulse(0.04);
@@ -280,11 +285,37 @@ export class VPetWidget {
     if (e.button !== 0 || !e.isPrimary) return;
     this.suppressClick = false;
     this.walkTarget = null;
+    this.headRub = 0;
+    this.headRubLast = null;
     this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, originX: this.position.x, originY: this.position.y, moved: false };
     this.button.setPointerCapture(e.pointerId);
   }
   pointerMove(e) {
-    if (!this.drag || this.drag.id !== e.pointerId) return;
+    if (!this.drag || this.drag.id !== e.pointerId) {
+      if (this.drag || e.pointerType === 'touch') return;
+      const rect = this.button.getBoundingClientRect();
+      const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
+      const relY = (e.clientY - rect.top) / Math.max(1, rect.height);
+      const now = this.now();
+      if (relY > 0.56 || relX < 0.15 || relX > 0.85 || now - this.headRubAt > 400) {
+        this.headRub = 0;
+      }
+      if (relY <= 0.56 && relX >= 0.15 && relX <= 0.85) {
+        if (this.headRubLast) this.headRub += Math.hypot(e.clientX - this.headRubLast.x, e.clientY - this.headRubLast.y);
+        this.headRubLast = { x: e.clientX, y: e.clientY };
+        this.headRubAt = now;
+        if (this.headRub >= 26 && now - this.lastPetAt >= 350) {
+          this.headRub = 0;
+          this.lastPetAt = now;
+          this.walkTarget = null;
+          this.machine.pet(now);
+          this.paint();
+        }
+      } else {
+        this.headRubLast = null;
+      }
+      return;
+    }
     const dx = e.clientX - this.drag.x, dy = e.clientY - this.drag.y;
     if (Math.hypot(dx, dy) > 4) this.drag.moved = true;
     if (!this.drag.moved) return;
