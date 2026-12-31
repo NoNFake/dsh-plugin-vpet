@@ -1,20 +1,36 @@
-/** Pure VTuber pet state machine driving 10 animated WebP loops. */
+import { normalizeSkin } from './skins.js';
+
+/** Pure VTuber pet state machine driving 16 skeletal states + autonomous life. */
 export const STATES = Object.freeze([
-  'idle', 'typing', 'thinking', 'freezing', 'coffee',
-  'waiting', 'celebrate', 'error', 'sleeping', 'waving',
+  'idle', 'walking', 'typing', 'thinking', 'freezing',
+  'coffee', 'reading', 'music', 'stretching', 'playing',
+  'waiting', 'celebrate', 'error', 'sleeping', 'waving', 'petting',
+]);
+export const AUTONOMOUS_STATES = Object.freeze([
+  'walking', 'coffee', 'reading', 'music', 'stretching', 'playing',
 ]);
 export const ERROR_KEYS = Object.freeze(['state.error', 'error.check', 'error.again']);
 export const CELEBRATION_KEYS = Object.freeze(['state.celebrate', 'celebrate.again', 'celebrate.done']);
 export const WORKING_KEYS = Object.freeze(['state.typing', 'working.start', 'working.progress']);
-export const DEFAULTS = Object.freeze({ scale: 1, hidden: false, motion: true, scope: 'global', sleepAfterMs: 120000, x: null, y: null });
+export const DEFAULTS = Object.freeze({
+  scale: 1, hidden: false, motion: true, autonomy: true, skin: 'maid',
+  scope: 'global', sleepAfterMs: 120000, x: null, y: null,
+});
 export const STORAGE_KEY = 'dsh-plugin-vpet:v1';
 
 // Timing windows for VTuber sub-states (purely visual, no extra Host events needed).
 const THINK_CYCLE_MS = 14000;
 const THINK_DURATION_MS = 4500;
 const FREEZE_AFTER_WORKING_MS = 55000;
-const COFFEE_CYCLE_MS = 28000;
-const COFFEE_DURATION_MS = 7000;
+const ACTIVITY_WINDOWS = Object.freeze({
+  idle: [4000, 8000],
+  walking: [3500, 7000],
+  coffee: [6000, 10000],
+  reading: [7000, 11000],
+  music: [6000, 10000],
+  stretching: [3500, 5000],
+  playing: [6000, 9000],
+});
 
 function nextVariantIndex(size, previous, random) {
   const count = size - (previous >= 0 ? 1 : 0);
@@ -22,13 +38,20 @@ function nextVariantIndex(size, previous, random) {
   return previous >= 0 && pick >= previous ? pick + 1 : pick;
 }
 
+function randomDuration(state, random) {
+  const [min, max] = ACTIVITY_WINDOWS[state] || [4000, 7000];
+  return Math.round(min + (random() || 0) * (max - min));
+}
+
 export function cleanPreferences(value) {
   const source = value && typeof value === 'object' ? value : {};
   const finite = (v) => typeof v === 'number' && Number.isFinite(v);
   return {
-    scale: finite(source.scale) ? Math.min(1.6, Math.max(0.65, source.scale)) : 1,
+    scale: finite(source.scale) ? Math.min(2, Math.max(0.5, source.scale)) : 1,
     hidden: source.hidden === true,
     motion: source.motion !== false,
+    autonomy: source.autonomy !== false,
+    skin: normalizeSkin(source.skin),
     scope: source.scope === 'current' ? 'current' : 'global',
     sleepAfterMs: [30000, 120000, 300000].includes(source.sleepAfterMs) ? source.sleepAfterMs : 120000,
     x: finite(source.x) ? source.x : null,
@@ -47,8 +70,9 @@ export function clampPosition(x, y, width, height, viewportWidth, viewportHeight
 }
 
 export class PetStateMachine {
-  constructor(now = Date.now(), sleepAfterMs = DEFAULTS.sleepAfterMs, random = Math.random) {
+  constructor(now = Date.now(), sleepAfterMs = DEFAULTS.sleepAfterMs, random = Math.random, autonomy = DEFAULTS.autonomy) {
     this.random = random;
+    this.autonomy = autonomy !== false;
     this.celebrationIndex = -1;
     this.workingIndex = -1;
     this.errorIndex = -1;
@@ -65,6 +89,9 @@ export class PetStateMachine {
     this.runId = undefined;
     this.snapshot = { available: false, running: false, pending: false };
     this.interactionUntil = 0;
+    this.pettingUntil = 0;
+    this.activity = undefined;
+    this.lastActivity = undefined;
   }
 
   update(snapshot, now = Date.now()) {
@@ -130,8 +157,16 @@ export class PetStateMachine {
       this.workingSince = 0;
     }
 
-    if (next.running || next.pending) this.idleSince = now;
-    else this.workingSince = 0;
+    if (next.running || next.pending) {
+      this.idleSince = now;
+      this.activity = undefined;
+      this.pettingUntil = 0;
+    } else this.workingSince = 0;
+
+    if (next.available !== true || next.notice?.id !== undefined) {
+      this.activity = undefined;
+      this.pettingUntil = 0;
+    }
 
     this.snapshot = next;
     return this.view(now);
@@ -139,8 +174,52 @@ export class PetStateMachine {
 
   touch(now = Date.now()) {
     this.idleSince = now;
+    this.activity = undefined;
+    this.pettingUntil = 0;
     this.interactionUntil = now + 2200;
     return this.view(now);
+  }
+
+  pet(now = Date.now()) {
+    this.idleSince = now;
+    this.activity = undefined;
+    this.interactionUntil = 0;
+    this.pettingUntil = now + 2600;
+    return this.view(now);
+  }
+
+  finishWalk(now = Date.now()) {
+    if (this.activity?.state === 'walking') {
+      this.activity = { state: 'idle', until: now + randomDuration('idle', this.random) };
+    }
+    return this.view(now);
+  }
+
+  triggerActivity(now = Date.now(), preferredState) {
+    this.idleSince = now;
+    this.interactionUntil = 0;
+    this.pettingUntil = 0;
+    const prevIdx = AUTONOMOUS_STATES.indexOf(this.lastActivity);
+    const chosen = AUTONOMOUS_STATES.includes(preferredState)
+      ? preferredState
+      : AUTONOMOUS_STATES[nextVariantIndex(AUTONOMOUS_STATES.length, prevIdx, this.random)];
+    this.lastActivity = chosen;
+    this.activity = { state: chosen, until: now + randomDuration(chosen, this.random) };
+    return this.view(now);
+  }
+
+  nextActivity(now) {
+    if (!this.activity || now >= this.activity.until) {
+      if (!this.activity || this.activity.state !== 'idle') {
+        this.activity = { state: 'idle', until: now + randomDuration('idle', this.random) };
+      } else {
+        const prevIdx = AUTONOMOUS_STATES.indexOf(this.lastActivity);
+        const chosen = AUTONOMOUS_STATES[nextVariantIndex(AUTONOMOUS_STATES.length, prevIdx, this.random)];
+        this.lastActivity = chosen;
+        this.activity = { state: chosen, until: now + randomDuration(chosen, this.random) };
+      }
+    }
+    return this.activity.state;
   }
 
   view(now = Date.now()) {
@@ -176,6 +255,9 @@ export class PetStateMachine {
     } else if (now < this.celebrateUntil) {
       state = 'celebrate';
       messageKey = CELEBRATION_KEYS[this.celebrationIndex] || 'state.celebrate';
+    } else if (now < this.pettingUntil) {
+      state = 'petting';
+      messageKey = 'state.petting';
     } else if (greeting) {
       state = 'waving';
       messageKey = 'pet.greeting';
@@ -184,9 +266,10 @@ export class PetStateMachine {
       if (idleMs >= this.sleepAfterMs) {
         state = 'sleeping';
         messageKey = 'state.sleeping';
-      } else if (idleMs >= 14000 && idleMs % COFFEE_CYCLE_MS >= COFFEE_CYCLE_MS - COFFEE_DURATION_MS) {
-        state = 'coffee';
-        messageKey = 'state.coffee';
+        this.activity = undefined;
+      } else if (this.autonomy) {
+        state = this.nextActivity(now);
+        messageKey = `state.${state}`;
       }
     }
 
